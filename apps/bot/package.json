@@ -1,0 +1,63 @@
+{
+  "name": "@mitten/bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Slack bot that syncs GitHub pull requests and GitLab merge requests into Slack threads",
+  "keywords": [
+    "bot",
+    "github",
+    "gitlab",
+    "mitten",
+    "pr",
+    "pr tracker",
+    "pr tracking",
+    "pr tracking app",
+    "pr tracking bot",
+    "pr tracking slack app",
+    "pr tracking slack bot",
+    "slack",
+    "webhook"
+  ],
+  "license": "MIT",
+  "author": "hungdoansy",
+  "files": [
+    "dist"
+  ],
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "pnpm run db:generate && tsc && tsc-alias",
+    "start": "node dist/index.js",
+    "test": "jest",
+    "db:migrate": "prisma migrate deploy --schema node_modules/@mitten/db/prisma/schema.prisma",
+    "db:migrate:dev": "prisma migrate dev --schema node_modules/@mitten/db/prisma/schema.prisma",
+    "db:generate": "prisma generate --schema node_modules/@mitten/db/prisma/schema.prisma",
+    "db:studio": "prisma studio --schema node_modules/@mitten/db/prisma/schema.prisma",
+    "db:reset": "prisma migrate reset --schema node_modules/@mitten/db/prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@mitten/db": "workspace:*",
+    "@mitten/wire": "workspace:*",
+    "@prisma/client": "catalog:",
+    "@slack/bolt": "4.7.3",
+    "@slack/web-api": "7.19.0",
+    "bull": "4.16.5",
+    "dotenv": "catalog:",
+    "express": "4.22.3",
+    "ioredis": "catalog:",
+    "jose": "5.10.0",
+    "prisma": "catalog:",
+    "winston": "3.11.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/express": "4.17.21",
+    "@types/jest": "29.5.14",
+    "@types/node": "catalog:",
+    "jest": "29.7.0",
+    "ts-jest": "29.4.4",
+    "tsc-alias": "1.8.16",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

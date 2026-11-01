@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/*
+ * The landing page's palette, so the console reads as the same product: ink blues, mitten red,
+ * and a cream that only the logo uses. Light is the default; `.dark` on <html> switches it,
+ * set before first paint by the script in app/layout.tsx.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f5f6fa;
+  --raised: #ffffff;
+  --sunken: #eceef4;
+  --line: #e1e4ec;
+  --line-strong: #cdd2de;
+  --fg: #0d1220;
+  --muted: #545d72;
+  --faint: #8a92a5;
+  --red: #d8433a;
+  --red-ink: #c23830;
+  --red-soft: rgb(216 67 58 / 0.1);
+  --ok: #15803d;
+  --ok-soft: rgb(21 128 61 / 0.1);
+  --warn: #b45309;
+  --warn-soft: rgb(180 83 9 / 0.1);
+  --info: #2563eb;
+  --info-soft: rgb(37 99 235 / 0.1);
+  /*
+   * `only`: the light theme is a choice, so a browser's forced dark (Chrome's Auto Dark Mode,
+   * Samsung Internet) must not repaint it. The theme switch is the way to dark.
+   */
+  color-scheme: only light;
+}
+
+.dark {
+  --bg: #0b0e16;
+  --raised: #121623;
+  --sunken: #080a10;
+  --line: #1d2333;
+  --line-strong: #2b3346;
+  --fg: #e8ebf2;
+  --muted: #9198ab;
+  --faint: #5d667b;
+  --red: #ef5a4f;
+  --red-ink: #ff7b70;
+  --red-soft: rgb(239 90 79 / 0.14);
+  --ok: #4ade80;
+  --ok-soft: rgb(74 222 128 / 0.12);
+  --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 0.12);
+  --info: #60a5fa;
+  --info-soft: rgb(96 165 250 / 0.12);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-red: var(--red);
+  --color-red-ink: var(--red-ink);
+  --color-red-soft: var(--red-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

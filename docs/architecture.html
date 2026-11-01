@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>mitten architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-paper-2: #ececec; --color-ink: #2d3142; --color-muted: #4f5d75;
+      --color-soft: #7a8399; --color-rule: rgba(45,49,66,0.12);
+      --color-accent: #eb6c36; --color-link: #2e5aa8;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Times New Roman', serif;
+      --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); min-height: 100vh; padding: 3rem 2rem; color: var(--color-ink); }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header { margin-bottom: 2rem; }
+    .header-eyebrow, .section-eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.75rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(2rem, 3vw + 1rem, 2.75rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 0.5rem; }
+    h2 { font-family: var(--font-serif); font-size: 1.75rem; font-weight: 400; letter-spacing: -0.01em; line-height: 1.15; margin-bottom: 0.5rem; }
+    .subtitle, .lede { font-size: 1rem; line-height: 1.55; color: var(--color-muted); max-width: 70ch; }
+    .lede { font-size: 0.9375rem; margin-bottom: 1.25rem; }
+    .lede code, .subtitle code { font-family: var(--font-mono); font-size: 0.8125rem; }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 1.5rem 0 0; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; }
+    nav.toc a { color: var(--color-link); text-decoration: none; }
+    nav.toc a:hover { text-decoration: underline; }
+    section { margin-top: 4rem; padding-top: 2rem; border-top: 1px solid rgba(45,49,66,0.10); }
+    .diagram-container { background: transparent; border: none; padding: 0; overflow-x: auto; }
+    svg { width: 100%; min-width: 900px; display: block; }
+    .cards { display: grid; gap: 1rem; margin-top: 1.5rem; }
+    .cards.c3 { grid-template-columns: 1.1fr 0.9fr 1fr; }
+    .cards.c2 { grid-template-columns: 1.2fr 0.8fr; }
+    @media (max-width: 900px) { .cards.c3, .cards.c2 { grid-template-columns: 1fr; } body { padding: 2rem 1rem; } }
+    .card { background: #ffffff; border-radius: 6px; border: 1px solid var(--color-rule); padding: 1.25rem; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.62rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-soft); margin-bottom: 0.5rem; }
+    .card-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.875rem; padding-bottom: 0.875rem; border-bottom: 1px solid rgba(45,49,66,0.08); }
+    .card-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .card-dot.ink { background: var(--color-ink); } .card-dot.muted { background: var(--color-muted); }
+    .card-dot.coral { background: var(--color-accent); } .card-dot.link { background: var(--color-link); } .card-dot.soft { background: var(--color-soft); }
+    .card h3 { font-size: 0.875rem; font-weight: 600; letter-spacing: -0.005em; }
+    .card ul { list-style: none; color: var(--color-muted); font-size: 0.8125rem; line-height: 1.55; }
+    .card li { margin-bottom: 0.3rem; padding-left: 0.875rem; position: relative; }
+    .card li::before { content: '—'; position: absolute; left: 0; color: rgba(45,49,66,0.25); font-size: 0.75rem; }
+    .card code { font-family: var(--font-mono); font-size: 0.75rem; }
+    .card pre { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; color: var(--color-ink); white-space: pre; overflow-x: auto; }
+    .card pre .c { color: var(--color-soft); }
+    .footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid rgba(45,49,66,0.10); font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; color: var(--color-soft); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <p class="header-eyebrow">Architecture · mitten · as built</p>
+    <h1>How mitten syncs pull requests into Slack</h1>
+    <p class="subtitle">Someone posts a GitHub PR or GitLab MR link in Slack; mitten opens a thread under it and posts every push, review, comment, merge and close into that thread. One bot service, Postgres, Redis, and an adapter per git host, plus an optional admin console that reads and acts only through the bot. This page draws the system as built.</p>
+    <nav class="toc">
+      <a href="#context">01 Context</a>
+      <a href="#boundary">02 Layers</a>
+      <a href="#webhook">03 Webhook → thread</a>
+      <a href="#outbox">04 Slack outbox</a>
+      <a href="#tracking">05 Tracking from Slack</a>
+      <a href="#data">06 Data model</a>
+      <a href="#deploy">07 Deployment</a>
+    </nav>
+  </div>
+
+  <div class="cards c3">
+    <div class="card">
+      <p class="eyebrow">What mitten does</p>
+      <div class="card-header"><span class="card-dot ink"></span><h3>The sync, and nothing else</h3></div>
+      <ul>
+        <li>PR/MR link → Slack thread → event posts</li>
+        <li>Three triggers: a link with "review", <code>:mitten:</code>, shortcut</li>
+        <li>Verified account linking for mentions</li>
+        <li><code>/mitten</code> and <code>@mitten</code>: help, status, link, unlink, untrack</li>
+      </ul>
+    </div>
+    <div class="card">
+      <p class="eyebrow">Providers</p>
+      <div class="card-header"><span class="card-dot coral"></span><h3>GitHub and GitLab, behind one interface</h3></div>
+      <ul>
+        <li><code>ProviderAdapter</code>, one implementation per host</li>
+        <li>gitlab.com, self-managed, and GHES via base URL</li>
+        <li>Env-only config; a provider is on when its env group is set</li>
+      </ul>
+    </div>
+    <div class="card">
+      <p class="eyebrow">Running it</p>
+      <div class="card-header"><span class="card-dot soft"></span><h3>One compose file</h3></div>
+      <ul>
+        <li>Images on GHCR; Slack app from a manifest</li>
+        <li>A one-shot migration runs before the bot</li>
+        <li>Optional admin console: health, queues, tracked PRs, links, usage, setup; it reads and acts only through the bot's <code>/admin</code> API, and can pause the bot</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ 01 CONTEXT ═══════════════════════════ -->
+  <section id="context">
+    <p class="section-eyebrow">01 · System context</p>
+    <h2>One service between the git hosts and Slack</h2>
+    <p class="lede">Git hosts push webhooks in; mitten reads PR state back over their APIs. Slack sends messages, reactions and commands in; mitten posts into threads over the Web API. Everything mitten remembers lives in Postgres (durable) or Redis (queue, cache, locks).</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-context-title arch-context-desc">
+        <title id="arch-context-title">mitten system context</title>
+        <desc id="arch-context-desc">System context showing GitHub and GitLab sending webhooks to the mitten bot and receiving API reads, Slack exchanging events and posts with the bot, the bot using Postgres and Redis inside the self-hosted deployment, and an optional admin console that signs admins in through Slack and reads and acts only through the bot's admin API.</desc>
+        <defs>
+          <marker id="c-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="c-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+          <marker id="c-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- zone -->
+        <rect x="376" y="168" width="408" height="464" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="508" y="172" width="144" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="580" y="181" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">YOUR DEPLOYMENT</text>
+
+        <!-- arrows -->
+        <path d="M240,144 H332 Q340,144 340,152 V216 Q340,224 348,224 H440" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#c-arrow-link)"/>
+        <path d="M440,248 H324 Q316,248 316,240 V176 Q316,168 308,168 H240" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#c-arrow)"/>
+        <path d="M240,352 H308 Q316,352 316,344 V280 Q316,272 324,272 H440" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#c-arrow-link)"/>
+        <path d="M440,296 H348 Q340,296 340,304 V368 Q340,376 332,376 H240" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#c-arrow)"/>
+        <line x1="880" y1="240" x2="680" y2="240" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#c-arrow-link)"/>
+        <line x1="680" y1="280" x2="880" y2="280" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#c-arrow)"/>
+        <path d="M520,320 V372 Q520,380 512,380 H488 Q480,380 480,388 V440" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#c-arrow)"/>
+        <path d="M600,320 V372 Q600,380 608,380 H672 Q680,380 680,388 V440" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#c-arrow)"/>
+        <path d="M480,600 H396 Q388,600 388,592 V344 Q388,336 396,336 H452 Q460,336 460,328 V320" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#c-arrow)"/>
+        <path d="M640,588 H972 Q980,588 980,580 V320" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#c-arrow)"/>
+
+        <!-- arrow labels -->
+        <rect x="736" y="220" width="88" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="780" y="229" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">EVENTS · CMDS</text>
+        <rect x="752" y="260" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="780" y="269" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">WEB API</text>
+        <rect x="420" y="404" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="444" y="413" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PRISMA</text>
+        <rect x="688" y="404" width="76" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="726" y="413" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">BULL · CACHE</text>
+        <rect x="396" y="540" width="60" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="426" y="549" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ADMIN API</text>
+        <rect x="832" y="568" width="104" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="884" y="577" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SIGN-IN · WEB API</text>
+
+        <!-- GitHub -->
+        <rect x="40" y="120" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="120" width="200" height="72" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="48" y="126" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.24)" stroke-width="0.8"/>
+        <text x="62" y="135" fill="rgba(45,49,66,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="140" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GitHub</text>
+        <text x="140" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">github.com · GHES</text>
+
+        <!-- GitLab -->
+        <rect x="40" y="328" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="328" width="200" height="72" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="48" y="334" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.24)" stroke-width="0.8"/>
+        <text x="62" y="343" fill="rgba(45,49,66,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="140" y="368" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GitLab</text>
+        <text x="140" y="384" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">gitlab.com · self-managed</text>
+
+        <!-- mitten bot (focal) -->
+        <rect x="440" y="200" width="240" height="120" rx="6" fill="#f5f5f5"/>
+        <rect x="440" y="200" width="240" height="120" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+        <rect x="448" y="206" width="28" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.40)" stroke-width="0.8"/>
+        <text x="462" y="215" fill="rgba(235,108,54,0.9)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+        <text x="560" y="256" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">mitten bot</text>
+        <text x="560" y="272" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Express · Bolt · Bull</text>
+        <text x="560" y="288" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">:7060</text>
+
+        <!-- Slack -->
+        <rect x="880" y="200" width="200" height="120" rx="6" fill="#f5f5f5"/>
+        <rect x="880" y="200" width="200" height="120" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="888" y="206" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.24)" stroke-width="0.8"/>
+        <text x="902" y="215" fill="rgba(45,49,66,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="980" y="256" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Slack workspace</text>
+        <text x="980" y="272" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Events API · Web API</text>
+
+        <!-- Postgres -->
+        <rect x="400" y="440" width="160" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="400" y="440" width="160" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="408" y="446" width="28" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="422" y="455" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+        <text x="480" y="480" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Postgres</text>
+        <text x="480" y="496" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">trackings · links</text>
+
+        <!-- Redis -->
+        <rect x="600" y="440" width="160" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="600" y="440" width="160" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="608" y="446" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="626" y="455" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CACHE</text>
+        <text x="680" y="480" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Redis</text>
+        <text x="680" y="496" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">queue · cache · locks</text>
+
+        <!-- admin console (optional) -->
+        <rect x="480" y="560" width="160" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="480" y="560" width="160" height="56" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="488" y="566" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.24)" stroke-width="0.8"/>
+        <text x="502" y="575" fill="rgba(45,49,66,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OPT</text>
+        <text x="560" y="588" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Admin console</text>
+        <text x="560" y="604" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Next.js · :7061 · no DB</text>
+
+        <!-- legend -->
+        <line x1="40" y1="664" x2="1080" y2="664" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="692" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="682" width="20" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+        <text x="148" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">mitten</text>
+        <rect x="216" y="682" width="20" height="12" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)"/>
+        <text x="244" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">external SaaS</text>
+        <rect x="340" y="682" width="20" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75"/>
+        <text x="368" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">store</text>
+        <line x1="428" y1="688" x2="460" y2="688" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#c-arrow-link)"/>
+        <text x="468" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">inbound webhook / Slack event</text>
+        <line x1="636" y1="688" x2="668" y2="688" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#c-arrow)"/>
+        <text x="676" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">outbound call from mitten</text>
+        <rect x="840" y="682" width="20" height="12" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-dasharray="4,3"/>
+        <text x="868" y="692" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">optional</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ 02 BOUNDARY ═══════════════════════════ -->
+  <section id="boundary">
+    <p class="section-eyebrow">02 · Inside the bot</p>
+    <h2>Three ways in, one core, git hosts behind one interface</h2>
+    <p class="lede">Slack events, <code>/mitten</code> commands and the admin console's <code>/admin</code> API all call the same core functions: untracking from the shortcut, the command or the console runs one <code>untrack()</code>. Pause gates every way in, and the audit log records what admins do from the console. Every post into a channel goes through the outbox: core modules queue neutral notices, and the outbox renders and sends them, one at a time per channel (04). On the way out, git hosts are reached only through <code>ProviderAdapter</code>, and Slack only through the Slack sender, the one module that writes to Slack.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 900" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-boundary-title arch-boundary-desc">
+        <title id="arch-boundary-title">mitten module layers: ways in, core, and the provider boundary</title>
+        <desc id="arch-boundary-desc">Layered architecture. Three ways in, Slack handlers, the command dispatcher and the admin API the console calls with a JWT, reach the core's tracking, account-link, pause and audit modules; all three untrack through one function. Tracking queues notices in the outbox, which renders them and posts through the Slack sender, the only module that writes to Slack. The core reaches GitHub and GitLab only through the ProviderAdapter interface that both adapters implement.</desc>
+        <defs>
+          <marker id="b-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="b-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+          <marker id="b-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- zones -->
+        <rect x="136" y="120" width="848" height="128" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="148" y="124" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="180" y="133" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">WAYS IN</text>
+        <rect x="136" y="280" width="848" height="232" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="148" y="284" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="170" y="293" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">CORE</text>
+        <rect x="136" y="536" width="848" height="264" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="148" y="540" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="184" y="549" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">OUTBOUND</text>
+
+        <!-- arrows: console into the admin API -->
+        <line x1="840" y1="80" x2="840" y2="152" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#b-arrow-link)"/>
+        <!-- arrows: ways in to core -->
+        <line x1="280" y1="224" x2="280" y2="312" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <path d="M500,224 V248 Q500,256 492,256 H328 Q320,256 320,264 V312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <line x1="560" y1="224" x2="560" y2="312" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <path d="M740,224 V260 Q740,268 732,268 H568 a8,8 0 0,0 -16,0 H348 Q340,268 340,276 V312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <path d="M780,224 V288 Q780,296 772,296 H708 Q700,296 700,304 V340 Q700,348 692,348 H660" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <line x1="860" y1="224" x2="860" y2="312" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <path d="M960,188 H964 Q972,188 972,196 V444 Q972,452 964,452 H960" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <!-- arrows: inside core and out -->
+        <line x1="280" y1="384" x2="280" y2="568" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <path d="M460,360 H448 Q440,360 440,368 V568" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <line x1="520" y1="568" x2="520" y2="488" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <path d="M340,384 V444 Q340,452 348,452 H432 a8,8 0 0,1 16,0 H460" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <line x1="600" y1="416" x2="600" y2="384" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <line x1="650" y1="488" x2="650" y2="568" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#b-arrow-accent)"/>
+        <line x1="340" y1="704" x2="340" y2="640" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#b-arrow)"/>
+        <line x1="580" y1="704" x2="580" y2="640" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#b-arrow)"/>
+        <line x1="152" y1="740" x2="240" y2="740" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#b-arrow-link)"/>
+        <line x1="968" y1="740" x2="680" y2="740" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#b-arrow-link)"/>
+
+        <!-- arrow labels -->
+        <rect x="848" y="94" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="884" y="103" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS · JWT</text>
+        <rect x="180" y="230" width="92" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="226" y="239" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TRACK · UNTRACK</text>
+        <rect x="396" y="230" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="444" y="239" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UNTRACK · STATUS</text>
+        <rect x="568" y="230" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="608" y="239" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LINK · UNLINK</text>
+        <rect x="700" y="230" width="32" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="716" y="239" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">STOP</text>
+        <rect x="868" y="230" width="88" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="912" y="239" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PAUSE · RESUME</text>
+        <rect x="708" y="316" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="728" y="325" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UNLINK</text>
+        <rect x="924" y="394" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="944" y="403" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">AUDIT</text>
+        <rect x="188" y="440" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="230" y="449" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">MATCH · GETPR</text>
+        <rect x="352" y="428" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="378" y="437" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NOTICES</text>
+        <rect x="608" y="394" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="636" y="403" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">MENTIONS</text>
+        <rect x="392" y="518" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="412" y="527" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OAUTH</text>
+        <rect x="528" y="518" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="552" y="527" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">EVENTS</text>
+        <rect x="658" y="518" width="36" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="676" y="527" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POST</text>
+        <rect x="348" y="666" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="382" y="675" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">IMPLEMENTS</text>
+        <rect x="588" y="666" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="622" y="675" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">IMPLEMENTS</text>
+        <rect x="168" y="720" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="196" y="729" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">WEBHOOK</text>
+        <rect x="880" y="720" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="908" y="729" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">WEBHOOK</text>
+
+        <!-- Admin console (outside the bot) -->
+        <rect x="720" y="24" width="240" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="720" y="24" width="240" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="840" y="50" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Admin console</text>
+        <text x="840" y="66" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">apps/console · @mitten/wire types</text>
+
+        <!-- Slack handlers -->
+        <rect x="160" y="152" width="240" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="160" y="152" width="240" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="280" y="188" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Slack handlers</text>
+        <text x="280" y="204" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">message · :mitten: · shortcut</text>
+        <!-- Command dispatcher -->
+        <rect x="440" y="152" width="240" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="440" y="152" width="240" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="188" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Command dispatcher</text>
+        <text x="560" y="204" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/mitten · @mitten · one verb table</text>
+        <!-- Admin API -->
+        <rect x="720" y="152" width="240" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="720" y="152" width="240" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="840" y="188" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Admin API</text>
+        <text x="840" y="204" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/admin · JWT · admin allowlist</text>
+
+        <!-- Tracking -->
+        <rect x="180" y="312" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="180" y="312" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="280" y="348" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tracking</text>
+        <text x="280" y="364" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">track · untrack() · status</text>
+        <!-- Account links -->
+        <rect x="460" y="312" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="460" y="312" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="348" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Account links</text>
+        <text x="560" y="364" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">AccountLink · OAuth state</text>
+        <!-- Pause -->
+        <rect x="760" y="312" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="760" y="312" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="860" y="348" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Pause</text>
+        <text x="860" y="364" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">bot_pause row · gates every way in</text>
+        <!-- Outbox -->
+        <rect x="460" y="416" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="460" y="416" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="452" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Outbox</text>
+        <text x="560" y="468" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">queue per channel · render · pace</text>
+        <!-- Audit log -->
+        <rect x="760" y="416" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="760" y="416" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="860" y="452" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Audit log</text>
+        <text x="860" y="468" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">console actions only</text>
+
+        <!-- ProviderAdapter (focal) -->
+        <rect x="200" y="568" width="400" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="200" y="568" width="400" height="72" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+        <rect x="208" y="574" width="60" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.40)" stroke-width="0.8"/>
+        <text x="238" y="583" fill="rgba(235,108,54,0.9)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">INTERFACE</text>
+        <text x="400" y="604" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">ProviderAdapter</text>
+        <text x="400" y="620" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">matchUrls · verifyWebhook · parseWebhook · getPr · oauth</text>
+        <!-- Slack sender -->
+        <rect x="640" y="568" width="240" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="640" y="568" width="240" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="648" y="574" width="60" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+        <text x="678" y="583" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ONE CLIENT</text>
+        <text x="760" y="604" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Slack sender</text>
+        <text x="760" y="620" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">the only Slack writer · fails fast</text>
+
+        <!-- GitHub adapter -->
+        <rect x="240" y="704" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="240" y="704" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="340" y="740" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GitHub adapter</text>
+        <text x="340" y="756" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">App JWT · /webhooks/github</text>
+        <!-- GitLab adapter -->
+        <rect x="480" y="704" width="200" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="480" y="704" width="200" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="580" y="740" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GitLab adapter</text>
+        <text x="580" y="756" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">group token · /webhooks/gitlab</text>
+
+        <!-- legend -->
+        <line x1="40" y1="836" x2="1080" y2="836" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="864" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="854" width="20" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+        <text x="148" y="864" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">the boundary</text>
+        <rect x="236" y="854" width="20" height="12" rx="2" fill="#ffffff" stroke="#2d3142"/>
+        <text x="264" y="864" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">module</text>
+        <rect x="320" y="854" width="20" height="12" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)"/>
+        <text x="348" y="864" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">another app</text>
+        <line x1="424" y1="860" x2="456" y2="860" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#b-arrow)"/>
+        <text x="464" y="864" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">calls</text>
+        <line x1="516" y1="860" x2="548" y2="860" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#b-arrow)"/>
+        <text x="556" y="864" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">implements</text>
+        <line x1="640" y1="860" x2="672" y2="860" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#b-arrow-accent)"/>
+        <text x="680" y="864" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">the post a user sees</text>
+        <line x1="812" y1="860" x2="844" y2="860" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#b-arrow-link)"/>
+        <text x="852" y="864" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">from outside the process</text>
+      </svg>
+    </div>
+    <div class="cards c2">
+      <div class="card">
+        <p class="eyebrow">The interface</p>
+        <div class="card-header"><span class="card-dot coral"></span><h3><code>ProviderAdapter</code></h3></div>
+<pre><span class="c">// one instance per configured provider; core sees only this</span>
+interface ProviderAdapter {
+  kind: "github" | "gitlab"
+  host: string                         <span class="c">// github.com, gitlab.acme.io …</span>
+  matchUrls(text: string): PrRef[]     <span class="c">// links in a Slack message</span>
+  verifyWebhook(req: RawRequest): boolean           <span class="c">// route</span>
+  parseWebhook(req: RawRequest): ParsedDelivery     <span class="c">// worker</span>
+  getPr(ref: PrRef): Promise&lt;PrSnapshot | null&gt;
+  oauth?: { authorizeUrl(state: string): string
+            exchange(code: string): Promise&lt;LinkedIdentity&gt;
+            revoke(token: string): Promise&lt;void&gt; }
+}
+<span class="c">// PrRef = { kind, host, repoPath, number, url }   repoPath is lowercase, may nest</span></pre>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Rules this layout enforces</p>
+        <div class="card-header"><span class="card-dot ink"></span><h3>What stays where</h3></div>
+        <ul>
+          <li>Provider SDKs and adapter internals are imported only under <code>providers/</code>, enforced by an import-fence test</li>
+          <li>Slack rendering lives in core; adapters return data, never text</li>
+          <li>The console imports no bot code and no database client; it calls <code>/admin</code>, enforced by <code>no-direct-data.test.ts</code></li>
+          <li>A console action and its Slack command run the same function</li>
+          <li>Only <code>slackSender</code> writes to Slack, enforced by <code>sender-fence.test.ts</code>; channel posts reach it through the outbox</li>
+          <li>A provider is enabled iff its env vars are set; no config file</li>
+          <li>Text a GitLab user sees says MR and <code>group/project!12</code></li>
+          <li>One contract suite runs against both adapters</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ 03 WEBHOOK ═══════════════════════════ -->
+  <section id="webhook">
+    <p class="section-eyebrow">03 · Inbound event path</p>
+    <h2>From a git-host webhook to a post in the thread</h2>
+    <p class="lede">Two workers, two queue stages. The route only verifies and enqueues the raw payload, then answers 200; the git host never waits on Slack. The git worker hands the payload to the adapter, which parses it into neutral events, looks up the threads tracking that PR, and queues neutral notices in each thread's channel outbox. The outbox worker renders each one and posts it. Idempotency is keyed on the <em>delivered</em> mark, so a retried notice that already posted is acknowledged and dropped.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 784" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-webhook-title arch-webhook-desc">
+        <title id="arch-webhook-title">Webhook to Slack thread sequence</title>
+        <desc id="arch-webhook-desc">Sequence showing a git host posting a webhook to the route, which verifies it, enqueues the raw payload and returns 200. The git worker takes the job, parses it through the adapter, looks up the trackings and queues neutral notices per thread. The outbox worker takes each notice and, when it has no delivered mark, renders it, reserves the channel's rate-limit slot, posts into the Slack thread through the sender and marks it delivered.</desc>
+        <defs>
+          <marker id="s-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="s-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+          <marker id="s-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="s-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- lifelines -->
+        <line x1="100" y1="96" x2="100" y2="704" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="280" y1="96" x2="280" y2="704" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="460" y1="96" x2="460" y2="704" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="640" y1="96" x2="640" y2="704" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="820" y1="96" x2="820" y2="704" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="1000" y1="96" x2="1000" y2="704" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+
+        <!-- opt fragment -->
+        <rect x="780" y="456" width="280" height="208" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <rect x="780" y="456" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <text x="800" y="468" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">OPT</text>
+        <text x="832" y="468" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[not paused · no delivered mark]</text>
+
+        <!-- activation bars -->
+        <rect x="276" y="128" width="8" height="136" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="636" y="296" width="8" height="104" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="816" y="424" width="8" height="232" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+
+        <!-- messages -->
+        <line x1="100" y1="136" x2="276" y2="136" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#s-arrow-link)"/>
+        <path d="M284,160 H332 V184 H288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+        <line x1="284" y1="220" x2="456" y2="220" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+        <line x1="276" y1="256" x2="104" y2="256" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow)"/>
+        <line x1="460" y1="304" x2="632" y2="304" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow-open)"/>
+        <path d="M644,328 H692 V352 H648" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+        <line x1="636" y1="392" x2="464" y2="392" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+        <line x1="460" y1="432" x2="812" y2="432" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow-open)"/>
+        <path d="M824,484 H872 V500 H828" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+        <path d="M824,516 H872 V532 H828" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+        <line x1="824" y1="568" x2="996" y2="568" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#s-arrow-accent)"/>
+        <line x1="1000" y1="604" x2="828" y2="604" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow)"/>
+        <line x1="816" y1="640" x2="464" y2="640" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+
+        <!-- message labels -->
+        <rect x="148" y="116" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="188" y="125" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POST WEBHOOK</text>
+        <rect x="340" y="166" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="344" y="175" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">VERIFY</text>
+        <rect x="326" y="200" width="88" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="370" y="209" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ENQUEUE RAW</text>
+        <rect x="170" y="236" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="190" y="245" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">200</text>
+        <rect x="510" y="284" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="550" y="293" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">WEBHOOK JOB</text>
+        <rect x="700" y="334" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="704" y="343" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">PARSE · LOOKUP</text>
+        <rect x="490" y="372" width="120" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="550" y="381" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NOTICES / THREAD</text>
+        <rect x="680" y="412" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="720" y="421" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OUTBOX JOB</text>
+        <rect x="880" y="486" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="884" y="495" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">RENDER</text>
+        <rect x="880" y="518" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="884" y="527" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">RATE-LIMIT SLOT</text>
+        <rect x="864" y="548" width="92" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="910" y="557" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POST IN THREAD</text>
+        <rect x="896" y="584" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="910" y="593" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TS</text>
+        <rect x="592" y="620" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="640" y="629" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">MARK DELIVERED</text>
+
+        <!-- actors -->
+        <rect x="24" y="40" width="152" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="24" y="40" width="152" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="100" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Git host</text>
+        <text x="100" y="82" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">GitHub / GitLab</text>
+        <rect x="204" y="40" width="152" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="204" y="40" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="280" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Webhook route</text>
+        <text x="280" y="82" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/webhooks/:provider</text>
+        <rect x="384" y="40" width="152" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="384" y="40" width="152" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="460" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Bull queues</text>
+        <text x="460" y="82" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Redis · marks</text>
+        <rect x="564" y="40" width="152" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="564" y="40" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="640" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Git worker</text>
+        <text x="640" y="82" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">adapter.parse · fan-out</text>
+        <rect x="744" y="40" width="152" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="744" y="40" width="152" height="56" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+        <text x="820" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Outbox worker</text>
+        <text x="820" y="82" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">1 per channel · render</text>
+        <rect x="924" y="40" width="152" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="924" y="40" width="152" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="1000" y="66" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Slack</text>
+        <text x="1000" y="82" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">via slackSender</text>
+
+        <!-- legend -->
+        <line x1="40" y1="724" x2="1080" y2="724" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="752" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="120" y1="748" x2="152" y2="748" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+        <text x="160" y="752" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">call</text>
+        <line x1="208" y1="748" x2="240" y2="748" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow)"/>
+        <text x="248" y="752" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">return</text>
+        <line x1="304" y1="748" x2="336" y2="748" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow-open)"/>
+        <text x="344" y="752" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">async job</text>
+        <line x1="416" y1="748" x2="448" y2="748" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#s-arrow-link)"/>
+        <text x="456" y="752" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">from outside</text>
+        <line x1="540" y1="748" x2="572" y2="748" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#s-arrow-accent)"/>
+        <text x="580" y="752" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">the post a user sees</text>
+      </svg>
+    </div>
+    <div class="cards c3">
+      <div class="card">
+        <p class="eyebrow">Neutral events</p>
+        <div class="card-header"><span class="card-dot coral"></span><h3>What an adapter emits</h3></div>
+        <ul>
+          <li><code>pushed</code>: GH <code>synchronize</code> · GL MR <code>update</code> with <code>oldrev</code></li>
+          <li><code>merged</code>, <code>closed</code>, <code>reopened</code></li>
+          <li><code>reviewed</code>: approved, changes requested, commented, unapproved</li>
+          <li><code>commented</code>: issue/review comment · GL MR note</li>
+          <li>No counterpart on one host? It never fires there.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Fan-out</p>
+        <div class="card-header"><span class="card-dot ink"></span><h3>Notices per thread, in order</h3></div>
+        <ul>
+          <li>Lookup: <code>PRTracking</code> by provider + host + repoPath + number, status TRACKING</li>
+          <li>Mentions resolved once per event, not once per thread</li>
+          <li>Per thread: <code>joined</code> (a first post), the <code>event</code>, then the root badge for merged / closed / reopened, all in that channel's outbox</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Failure</p>
+        <div class="card-header"><span class="card-dot muted"></span><h3>Safe to retry</h3></div>
+        <ul>
+          <li>Bad signature or token → 401, nothing enqueued</li>
+          <li>Slack error → Bull retries the notice; the mark prevents double posts</li>
+          <li>Rate limit: loop to reserve a slot, never check-then-sleep once</li>
+          <li>Paused → every notice is dropped, never replayed</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ 04 OUTBOX ═══════════════════════════ -->
+  <section id="outbox">
+    <p class="section-eyebrow">04 · Posting to Slack</p>
+    <h2>Every channel post waits its turn in that channel's outbox</h2>
+    <p class="lede">Anything that posts into a channel queues a neutral notice: what to say, never how Slack shows it. Each channel has its own queue, worked one notice at a time, so a thread's posts land in order and a busy channel never holds up another. The worker renders the notice and sends it through the Slack sender, the only module that writes to Slack. A reply to the person who asked (an ephemeral, App Home, a DM) skips the queue: they are waiting.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-outbox-title arch-outbox-desc">
+        <title id="arch-outbox-title">The Slack outbox</title>
+        <desc id="arch-outbox-desc">Data flow showing three producers, the git worker, untrack and the tracking handler, queuing neutral notices into per-channel outbox queues. Channel C1 holds a join notice, an event and a badge in order; channel C2 holds an untrack confirmation and a tracking acknowledgment. The outbox worker takes one notice at a time per channel, drops it while paused, skips it when already delivered, renders it, waits for the channel's slot, then posts through the Slack sender to Slack. Slack handlers and commands reply to the person who asked through the sender directly.</desc>
+        <defs>
+          <marker id="o-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="o-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- zones -->
+        <rect x="24" y="40" width="256" height="320" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="36" y="44" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="72" y="53" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">PRODUCERS</text>
+        <rect x="320" y="40" width="352" height="320" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="332" y="44" width="124" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="394" y="53" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">ONE QUEUE PER CHANNEL</text>
+
+        <!-- arrows -->
+        <line x1="260" y1="112" x2="340" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#o-arrow)"/>
+        <path d="M260,208 H292 Q300,208 300,216 V248 Q300,256 308,256 H340" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#o-arrow)"/>
+        <line x1="260" y1="296" x2="340" y2="296" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#o-arrow)"/>
+        <line x1="652" y1="120" x2="740" y2="120" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#o-arrow)"/>
+        <line x1="652" y1="272" x2="740" y2="272" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#o-arrow)"/>
+        <line x1="840" y1="384" x2="840" y2="456" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#o-arrow)"/>
+        <line x1="940" y1="488" x2="1000" y2="488" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#o-arrow-accent)"/>
+        <line x1="280" y1="488" x2="740" y2="488" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#o-arrow)"/>
+
+        <!-- arrow labels -->
+        <rect x="658" y="100" width="76" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="696" y="109" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ONE AT A TIME</text>
+        <rect x="848" y="414" width="36" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="866" y="423" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POST</text>
+        <rect x="408" y="468" width="196" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="506" y="477" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">REPLIES TO THE ASKER · AT ONCE</text>
+
+        <!-- producers -->
+        <rect x="40" y="80" width="220" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="80" width="220" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="150" y="108" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Git worker</text>
+        <text x="150" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">joined · event · badge</text>
+        <rect x="40" y="176" width="220" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="176" width="220" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="150" y="204" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">untrack()</text>
+        <text x="150" y="220" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">shortcut · /mitten · console</text>
+        <rect x="40" y="272" width="220" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="272" width="220" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="150" y="300" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tracking handler</text>
+        <text x="150" y="316" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">"Now tracking"</text>
+
+        <!-- channel queue C1 -->
+        <rect x="340" y="80" width="312" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="340" y="80" width="312" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="352" y="98" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">slack-channel-C1</text>
+        <rect x="352" y="112" width="88" height="32" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="396" y="132" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">joined</text>
+        <rect x="452" y="112" width="88" height="32" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="496" y="132" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">event</text>
+        <rect x="552" y="112" width="88" height="32" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="596" y="132" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">reaction</text>
+
+        <!-- channel queue C2 -->
+        <rect x="340" y="232" width="312" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="340" y="232" width="312" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="352" y="250" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">slack-channel-C2</text>
+        <rect x="352" y="264" width="88" height="32" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="396" y="284" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">untracked</text>
+        <rect x="452" y="264" width="88" height="32" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="496" y="284" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">tracked</text>
+        <text x="596" y="284" fill="#7a8399" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">…</text>
+
+        <!-- outbox worker (focal) -->
+        <rect x="740" y="80" width="200" height="304" rx="6" fill="#f5f5f5"/>
+        <rect x="740" y="80" width="200" height="304" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+        <text x="840" y="108" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Outbox worker</text>
+        <text x="840" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deliverNotice</text>
+        <line x1="756" y1="140" x2="924" y2="140" stroke="rgba(235,108,54,0.30)" stroke-width="0.8"/>
+        <text x="760" y="168" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">1  paused? drop</text>
+        <text x="760" y="208" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">2  delivered? skip</text>
+        <text x="760" y="248" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">3  renderNotice</text>
+        <text x="760" y="288" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">4  wait for the slot</text>
+        <text x="760" y="328" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">5  send · mark delivered</text>
+        <text x="760" y="364" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace">thread gone → withdraw, stop</text>
+
+        <!-- immediate path -->
+        <rect x="40" y="456" width="240" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="456" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="160" y="484" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Slack handlers · commands</text>
+        <text x="160" y="500" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">ephemeral · App Home · DM</text>
+
+        <!-- sender -->
+        <rect x="740" y="456" width="200" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="740" y="456" width="200" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="840" y="484" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Slack sender</text>
+        <text x="840" y="500" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">one client · 2 retries</text>
+
+        <!-- Slack -->
+        <rect x="1000" y="456" width="96" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="1000" y="456" width="96" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="1048" y="484" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Slack</text>
+        <text x="1048" y="500" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Web API</text>
+
+        <!-- legend -->
+        <line x1="40" y1="580" x2="1080" y2="580" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="608" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="598" width="20" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+        <text x="148" y="608" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">the outbox worker</text>
+        <rect x="264" y="598" width="20" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75"/>
+        <text x="292" y="608" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">queue</text>
+        <rect x="348" y="598" width="20" height="12" rx="2" fill="#ffffff" stroke="rgba(45,49,66,0.30)"/>
+        <text x="376" y="608" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">notice, oldest on the left</text>
+        <line x1="520" y1="604" x2="552" y2="604" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#o-arrow)"/>
+        <text x="560" y="608" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">call / queue</text>
+        <line x1="644" y1="604" x2="676" y2="604" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#o-arrow-accent)"/>
+        <text x="684" y="608" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">the post a user sees</text>
+      </svg>
+    </div>
+    <div class="cards c3">
+      <div class="card">
+        <p class="eyebrow">Notices</p>
+        <div class="card-header"><span class="card-dot coral"></span><h3>What, never how</h3></div>
+        <ul>
+          <li><code>event</code>, <code>joined</code>, <code>tracked</code>, <code>untracked</code>, <code>reaction</code></li>
+          <li>Plain JSON: mention tags travel as pairs, not a <code>Map</code></li>
+          <li>Slack layout lives only in <code>renderNotice</code>, applied at send time</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Two paths</p>
+        <div class="card-header"><span class="card-dot ink"></span><h3>Queued or at once</h3></div>
+        <ul>
+          <li>Into a channel or thread → the outbox, paced about 1 s apart</li>
+          <li>To the person who asked → the sender at once</li>
+          <li>Only <code>slackSender</code> writes to Slack, enforced by a fence test</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Keys</p>
+        <div class="card-header"><span class="card-dot muted"></span><h3>Posted once</h3></div>
+        <ul>
+          <li>Each notice carries its key; <code>delivered:{key}</code> after a post</li>
+          <li>Event: <code>{provider}:{delivery}:{channel}:{tracking}</code>, plus <code>:joined</code> or <code>:reaction</code></li>
+          <li>Track and untrack keys include when they were queued, so doing it again posts again</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ 05 TRACKING ═══════════════════════════ -->
+  <section id="tracking">
+    <p class="section-eyebrow">05 · Slack-side path</p>
+    <h2>How a link becomes a tracked thread</h2>
+    <p class="lede">Any of three triggers runs the same path. Every adapter gets a chance to claim the links in the message; a link whose host has no configured provider gets an ephemeral hint rather than silence.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 784" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-tracking-title arch-tracking-desc">
+        <title id="arch-tracking-title">Tracking a PR or MR from Slack</title>
+        <desc id="arch-tracking-desc">Flowchart showing a link post, mitten reaction or track shortcut leading to link matching; messages with no links are ignored, links for an unconfigured provider get an ephemeral hint, and otherwise mitten fetches the PR snapshot, upserts a tracking row and queues the acknowledgment in the channel outbox, after which events flow in.</desc>
+        <defs>
+          <marker id="f-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="f-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+          <marker id="f-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- arrows -->
+        <line x1="560" y1="80" x2="560" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="560" y1="176" x2="560" y2="196" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="640" y1="244" x2="760" y2="244" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="560" y1="292" x2="560" y2="332" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="640" y1="380" x2="760" y2="380" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="560" y1="428" x2="560" y2="468" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="560" y1="532" x2="560" y2="572" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="560" y1="636" x2="560" y2="676" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+
+        <!-- labels -->
+        <rect x="688" y="224" width="24" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="700" y="233" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <rect x="568" y="306" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="582" y="315" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+        <rect x="688" y="360" width="24" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="700" y="369" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <rect x="568" y="442" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="582" y="451" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+
+        <!-- start -->
+        <rect x="400" y="32" width="320" height="48" rx="20" fill="#f5f5f5"/>
+        <rect x="400" y="32" width="320" height="48" rx="20" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+        <text x="560" y="60" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">"review" + link · :mitten: · Track shortcut</text>
+
+        <!-- step: match -->
+        <rect x="440" y="112" width="240" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="440" y="112" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="140" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Find PR / MR links</text>
+        <text x="560" y="156" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">each adapter.matchUrls(text)</text>
+
+        <!-- decision 1 -->
+        <polygon points="560,196 640,244 560,292 480,244" fill="#f5f5f5"/>
+        <polygon points="560,196 640,244 560,292 480,244" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="248" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Any links?</text>
+
+        <!-- end: ignore -->
+        <rect x="760" y="220" width="160" height="48" rx="20" fill="#f5f5f5"/>
+        <rect x="760" y="220" width="160" height="48" rx="20" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+        <text x="840" y="248" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Ignore</text>
+
+        <!-- decision 2 -->
+        <polygon points="560,332 640,380 560,428 480,380" fill="#f5f5f5"/>
+        <polygon points="560,332 640,380 560,428 480,380" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="384" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Provider on?</text>
+
+        <!-- end: hint -->
+        <rect x="760" y="356" width="200" height="48" rx="20" fill="#f5f5f5"/>
+        <rect x="760" y="356" width="200" height="48" rx="20" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+        <text x="860" y="384" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Ephemeral hint, stop</text>
+
+        <!-- step: snapshot + upsert -->
+        <rect x="440" y="468" width="240" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="440" y="468" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="496" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Snapshot + upsert</text>
+        <text x="560" y="512" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">getPr(ref) · PRTracking</text>
+
+        <!-- step: ack -->
+        <rect x="440" y="572" width="240" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="440" y="572" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="600" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Queue the ack</text>
+        <text x="560" y="616" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">tracked notice · outbox (04)</text>
+
+        <!-- end: tracked (focal) -->
+        <rect x="440" y="676" width="240" height="48" rx="20" fill="#f5f5f5"/>
+        <rect x="440" y="676" width="240" height="48" rx="20" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+        <text x="560" y="704" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tracked: events flow in (03)</text>
+
+        <!-- legend -->
+        <line x1="40" y1="740" x2="1080" y2="740" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="768" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="758" width="28" height="12" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399"/>
+        <text x="156" y="768" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">start / end</text>
+        <rect x="236" y="758" width="20" height="12" rx="2" fill="#ffffff" stroke="#2d3142"/>
+        <text x="264" y="768" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">step</text>
+        <polygon points="324,756 336,764 324,772 312,764" fill="#ffffff" stroke="#2d3142"/>
+        <text x="344" y="768" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">decision</text>
+        <rect x="408" y="758" width="28" height="12" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+        <text x="444" y="768" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">tracked</text>
+      </svg>
+    </div>
+    <div class="cards c3">
+      <div class="card">
+        <p class="eyebrow">Triggers</p>
+        <div class="card-header"><span class="card-dot ink"></span><h3>Three ways in</h3></div>
+        <ul>
+          <li>A top-level message with a link and the word "review", in a channel mitten has joined</li>
+          <li>A <code>:mitten:</code> reaction on an older message (custom emoji shipped in <code>assets/</code>)</li>
+          <li>The Track message shortcut</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Commands</p>
+        <div class="card-header"><span class="card-dot link"></span><h3><code>/mitten</code> = <code>@mitten</code></h3></div>
+        <ul>
+          <li>One parser, one verb table, ephemeral reply to the invoker</li>
+          <li><code>help</code>, <code>status</code>, <code>link github|gitlab</code>, <code>unlink</code>, <code>untrack</code></li>
+          <li>Unknown verb → the verb list, never silence</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Untrack</p>
+        <div class="card-header"><span class="card-dot muted"></span><h3>The way out</h3></div>
+        <ul>
+          <li>Untrack shortcut, or <code>@mitten untrack</code> in the thread</li>
+          <li>Sets <code>status = STOPPED</code> at once; the webhook lookup skips it</li>
+          <li>The 🛑 confirmation goes through the outbox, one per thread</li>
+          <li>Rows are kept, not deleted, for audit</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ 06 DATA ═══════════════════════════ -->
+  <section id="data">
+    <p class="section-eyebrow">06 · Data model</p>
+    <h2>Three core tables, all provider-neutral</h2>
+    <p class="lede">A PR is identified by <code>provider + host + repoPath + number</code>. <code>repoPath</code> replaces <code>owner/repo</code> because GitLab paths nest (<code>group/sub/project</code>), and it is stored lowercase so a lookup never misses on casing. The console adds two more tables, <code>console_audit_entries</code> for its audit log and <code>bot_pause</code> for the pause switch.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 384" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-data-title arch-data-desc">
+        <title id="arch-data-title">mitten data model</title>
+        <desc id="arch-data-desc">Entity model showing PRTracking rows soft-linked to the AccountLink of the Slack user who created them (a Slack id, no foreign key), and each PRTracking logging many MessageDelivery rows, with all three keyed by provider and host.</desc>
+        <defs>
+          <marker id="d-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="d-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+          <marker id="d-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- relationships -->
+        <line x1="320" y1="152" x2="420" y2="152" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4"/>
+        <line x1="700" y1="152" x2="800" y2="152" stroke="#4f5d75" stroke-width="1.2"/>
+        <rect x="334" y="132" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="370" y="141" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">BY SLACK ID</text>
+        <rect x="728" y="132" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="750" y="141" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LOGS</text>
+        <text x="332" y="168" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">0..1</text>
+        <text x="408" y="168" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">N</text>
+        <text x="712" y="168" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">1</text>
+        <text x="788" y="168" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">N</text>
+
+        <!-- AccountLink -->
+        <rect x="40" y="64" width="280" height="184" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="64" width="280" height="184" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="52" y="74" width="44" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="74" y="83" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ENTITY</text>
+        <text x="52" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">AccountLink</text>
+        <line x1="40" y1="116" x2="320" y2="116" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <g fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">
+          <text x="52" y="136"># id</text>
+          <text x="52" y="152">slackUserId</text>
+          <text x="52" y="168">provider · host</text>
+          <text x="52" y="184">providerUserId · username</text>
+          <text x="52" y="200">accessToken (encrypted)</text>
+          <text x="52" y="216">unique(slackUserId, provider, host)</text>
+          <text x="52" y="232">unique(provider, host, providerUserId)</text>
+        </g>
+
+        <!-- PRTracking (focal) -->
+        <rect x="420" y="64" width="280" height="232" rx="6" fill="#f5f5f5"/>
+        <rect x="420" y="64" width="280" height="232" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+        <rect x="432" y="74" width="44" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.40)" stroke-width="0.8"/>
+        <text x="454" y="83" fill="rgba(235,108,54,0.9)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ENTITY</text>
+        <text x="432" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">PRTracking</text>
+        <line x1="420" y1="116" x2="700" y2="116" stroke="rgba(235,108,54,0.25)" stroke-width="0.8"/>
+        <g fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">
+          <text x="432" y="136"># id</text>
+          <text x="432" y="152">channelId · messageTs · threadTs</text>
+          <text x="432" y="168">provider · host</text>
+          <text x="432" y="184">repoPath (lowercase) · number</text>
+          <text x="432" y="200">url (as pasted)</text>
+          <text x="432" y="216">status: TRACKING | PAUSED | STOPPED</text>
+          <text x="432" y="232">→ createdBy (slackUserId)</text>
+          <text x="432" y="248">unique(channelId, messageTs,</text>
+          <text x="432" y="264">  provider, host, repoPath, number)</text>
+          <text x="432" y="280">index(identity, status)</text>
+        </g>
+
+        <!-- MessageDelivery -->
+        <rect x="800" y="64" width="280" height="200" rx="6" fill="#f5f5f5"/>
+        <rect x="800" y="64" width="280" height="200" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="812" y="74" width="44" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="834" y="83" fill="rgba(45,49,66,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ENTITY</text>
+        <text x="812" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">MessageDelivery</text>
+        <line x1="800" y1="116" x2="1080" y2="116" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <g fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">
+          <text x="812" y="136"># id</text>
+          <text x="812" y="152">provider · deliveryId</text>
+          <text x="812" y="168">eventType · providerEventId</text>
+          <text x="812" y="184">→ trackingId · channelId · threadTs</text>
+          <text x="812" y="200">slackMessageTs</text>
+          <text x="812" y="216">status · retryCount · error</text>
+          <text x="812" y="232">unique(provider, deliveryId,</text>
+          <text x="812" y="248">  trackingId)</text>
+        </g>
+
+        <!-- legend -->
+        <line x1="40" y1="324" x2="1080" y2="324" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="352" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <text x="120" y="352" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace"># primary key</text>
+        <text x="232" y="352" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">→ reference</text>
+        <rect x="336" y="342" width="20" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+        <text x="364" y="352" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">the row every event is routed by</text>
+      </svg>
+    </div>
+    <div class="cards c2">
+      <div class="card">
+        <p class="eyebrow">Redis</p>
+        <div class="card-header"><span class="card-dot muted"></span><h3>Keys, snake_case with colon namespaces</h3></div>
+        <ul>
+          <li><code>bull:*</code>: the <code>webhook-processing</code> queue, one <code>slack-channel-{channelId}</code> outbox per channel (one job per notice), and the daily <code>cleanup</code></li>
+          <li><code>delivered:{key}</code>: idempotency marker per notice; an event's key is <code>{provider}:{deliveryId}:{channelId}:{trackingId}</code></li>
+          <li><code>rate_limit:channel:{channelId}</code>: per-channel Slack throttle</li>
+          <li><code>tracked_prs:{provider}:{host}:{repoPath}:{number}:{version}</code>: lookup cache, versioned through <code>cache_version:tracked_prs</code></li>
+          <li><code>thread_participants:{channelId}:{messageTs}</code>: who has posted in a thread, for "joined the thread"; 180-day TTL</li>
+          <li><code>delivery_lock:{messageKey}</code>: short lock around one post · <code>oauth_state:{nonce}</code>: single-use linking state · <code>link_nudged:{provider}:{slackUserId}</code>: one nudge per user</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Durability</p>
+        <div class="card-header"><span class="card-dot soft"></span><h3>Postgres keeps, Redis forgets</h3></div>
+        <ul>
+          <li>Postgres: trackings, linked accounts, the delivery log. Back it up</li>
+          <li>Redis: queues, markers, OAuth state, cached tokens</li>
+          <li>Losing Redis drops queued posts and stops "joined" notices in existing threads, nothing permanent</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ 07 DEPLOY ═══════════════════════════ -->
+  <section id="deploy">
+    <p class="section-eyebrow">07 · Self-hosting</p>
+    <h2>One compose file on your host</h2>
+    <p class="lede">The published image plus Postgres and Redis run under <code>docker compose</code>. Slack and the git hosts need to reach mitten over public HTTPS, so a TLS proxy you already run (Caddy, nginx, a cloud load balancer) sits in front. Config is env only: Slack secrets, then the <code>GITHUB_*</code> and/or <code>GITLAB_*</code> block for each provider you turn on.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1120 644" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-deploy-title arch-deploy-desc">
+        <title id="arch-deploy-title">mitten self-hosted deployment</title>
+        <desc id="arch-deploy-desc">Deployment showing Slack and the git hosts reaching a self-run TLS proxy over HTTPS, the proxy forwarding to the mitten bot container on port 7060, the bot using Postgres and Redis containers in the same compose network, the bot calling Slack and the git hosts back over HTTPS, and an optional admin console container, behind the same proxy on port 7061, calling the bot's admin API and nothing else.</desc>
+        <defs>
+          <marker id="p-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="p-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+          <marker id="p-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- zones -->
+        <rect x="48" y="64" width="248" height="328" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,4"/>
+        <rect x="60" y="68" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="80" y="77" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">SAAS</text>
+        <rect x="376" y="152" width="208" height="152" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,4"/>
+        <rect x="388" y="156" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="430" y="165" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">EDGE · YOURS</text>
+        <rect x="632" y="64" width="440" height="448" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,4"/>
+        <rect x="652" y="68" width="164" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="734" y="77" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">DOCKER COMPOSE · YOUR HOST</text>
+
+        <!-- paths -->
+        <path d="M272,144 H328 Q336,144 336,152 V208 Q336,216 344,216 H400" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#p-arrow-link)"/>
+        <path d="M272,320 H344 Q352,320 352,312 V256 Q352,248 360,248 H400" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#p-arrow-link)"/>
+        <path d="M560,232 H612 Q620,232 620,224 V184 Q620,176 628,176 H680" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#p-arrow-link)"/>
+        <line x1="760" y1="208" x2="760" y2="304" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#p-arrow)"/>
+        <path d="M856,208 V240 Q856,248 864,248 H960 Q968,248 968,256 V304" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#p-arrow)"/>
+        <path d="M800,96 V64 Q800,56 792,56 H180 Q172,56 172,64 V96" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#p-arrow-link)"/>
+        <path d="M680,196 H652 Q644,196 644,204 V416 Q644,424 636,424 H180 Q172,424 172,416 V368" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#p-arrow-link)"/>
+        <path d="M920,468 H1056 Q1064,468 1064,460 V160 Q1064,152 1056,152 H920" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#p-arrow)"/>
+
+        <!-- path labels -->
+        <rect x="276" y="124" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="300" y="133" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS:443</text>
+        <rect x="280" y="300" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="304" y="309" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS:443</text>
+        <rect x="564" y="196" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="588" y="205" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTP:7060</text>
+        <rect x="768" y="264" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="792" y="273" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TCP:5432</text>
+        <rect x="888" y="228" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="912" y="237" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TCP:6379</text>
+        <rect x="448" y="36" width="112" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="504" y="45" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS · WEB API</text>
+        <rect x="952" y="134" width="88" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="996" y="143" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTP · /ADMIN</text>
+        <rect x="392" y="404" width="112" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="448" y="413" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS · REST API</text>
+
+        <!-- Slack -->
+        <rect x="72" y="96" width="200" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="72" y="96" width="200" height="96" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="80" y="102" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.24)" stroke-width="0.8"/>
+        <text x="108" y="111" fill="rgba(45,49,66,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MANAGED</text>
+        <text x="172" y="148" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Slack</text>
+        <text x="172" y="164" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">app from manifest</text>
+
+        <!-- Git hosts -->
+        <rect x="72" y="272" width="200" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="72" y="272" width="200" height="96" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="80" y="278" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.24)" stroke-width="0.8"/>
+        <text x="108" y="287" fill="rgba(45,49,66,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MANAGED</text>
+        <text x="172" y="324" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">GitHub · GitLab</text>
+        <text x="172" y="340" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">App / group webhook</text>
+
+        <!-- TLS proxy -->
+        <rect x="400" y="184" width="160" height="96" rx="6" fill="#f5f5f5"/>
+        <rect x="400" y="184" width="160" height="96" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="408" y="190" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.24)" stroke-width="0.8"/>
+        <text x="428" y="199" fill="rgba(45,49,66,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PROXY</text>
+        <text x="480" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">TLS proxy</text>
+        <rect x="412" y="240" width="136" height="24" rx="4" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="420" y="256" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif">caddy, nginx</text>
+        <text x="540" y="256" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">any</text>
+
+        <!-- mitten bot (focal) -->
+        <rect x="680" y="96" width="240" height="112" rx="6" fill="#f5f5f5"/>
+        <rect x="680" y="96" width="240" height="112" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+        <rect x="688" y="102" width="68" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.40)" stroke-width="0.8"/>
+        <text x="722" y="111" fill="rgba(235,108,54,0.9)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+        <rect x="872" y="102" width="40" height="12" rx="2" fill="#f5f5f5" stroke="rgba(235,108,54,0.40)" stroke-width="0.8"/>
+        <text x="908" y="111" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">×1..n</text>
+        <text x="800" y="140" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">mitten bot</text>
+        <text x="800" y="156" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">env: SLACK_* · GITHUB_* · GITLAB_*</text>
+        <rect x="692" y="168" width="216" height="24" rx="4" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="700" y="184" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif">ghcr.io/…/mitten</text>
+        <text x="900" y="184" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">1.0.0</text>
+
+        <!-- Postgres -->
+        <rect x="680" y="304" width="160" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="680" y="304" width="160" height="88" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="688" y="310" width="68" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="722" y="319" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+        <text x="760" y="344" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Postgres</text>
+        <rect x="692" y="356" width="136" height="24" rx="4" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="700" y="372" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif">postgres</text>
+        <text x="820" y="372" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">15.19-alpine</text>
+
+        <!-- Redis -->
+        <rect x="880" y="304" width="176" height="88" rx="6" fill="#f5f5f5"/>
+        <rect x="880" y="304" width="176" height="88" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="888" y="310" width="68" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="922" y="319" fill="rgba(79,93,117,0.8)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+        <text x="968" y="344" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Redis</text>
+        <rect x="892" y="356" width="152" height="24" rx="4" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="900" y="372" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif">redis</text>
+        <text x="1036" y="372" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">7.4.12-alpine</text>
+
+        <!-- admin console (optional) -->
+        <rect x="680" y="440" width="240" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="680" y="440" width="240" height="56" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="688" y="446" width="68" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.24)" stroke-width="0.8"/>
+        <text x="722" y="455" fill="rgba(45,49,66,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+        <text x="800" y="472" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Admin console</text>
+        <text x="800" y="488" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">optional · :7061 via the proxy</text>
+
+        <!-- legend -->
+        <line x1="40" y1="568" x2="1080" y2="568" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="596" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="586" width="20" height="12" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-dasharray="4,4"/>
+        <text x="148" y="596" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">network boundary</text>
+        <rect x="264" y="586" width="20" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75"/>
+        <text x="292" y="596" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">artifact + version</text>
+        <line x1="400" y1="592" x2="432" y2="592" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#p-arrow-link)"/>
+        <text x="440" y="596" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">crosses a boundary</text>
+        <line x1="564" y1="592" x2="596" y2="592" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#p-arrow)"/>
+        <text x="604" y="596" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">inside compose network</text>
+        <rect x="748" y="586" width="20" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+        <text x="776" y="596" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">what you deploy</text>
+        <rect x="892" y="586" width="20" height="12" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-dasharray="4,3"/>
+        <text x="920" y="596" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">optional</text>
+      </svg>
+    </div>
+    <div class="cards c3">
+      <div class="card">
+        <p class="eyebrow">Quickstart</p>
+        <div class="card-header"><span class="card-dot coral"></span><h3>Zero to running</h3></div>
+        <ul>
+          <li>Create the Slack app from <code>slack-app-manifest.yml</code></li>
+          <li>GitHub: create an App · GitLab: group webhook + group token</li>
+          <li>Copy <code>.env.example</code> → <code>.env</code>, fill it in</li>
+          <li><code>docker compose up -d</code>; a one-shot <code>migration</code> service runs before the bot</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Env</p>
+        <div class="card-header"><span class="card-dot ink"></span><h3>Only secrets and URLs</h3></div>
+        <ul>
+          <li><code>SLACK_BOT_TOKEN</code>, <code>SLACK_SIGNING_SECRET</code></li>
+          <li><code>GITHUB_APP_ID</code>, <code>GITHUB_PRIVATE_KEY</code>, <code>GITHUB_WEBHOOK_SECRET</code>, opt. <code>GITHUB_BASE_URL</code>, <code>GITHUB_CLIENT_*</code></li>
+          <li><code>GITLAB_TOKEN</code>, <code>GITLAB_WEBHOOK_SECRET</code>, opt. <code>GITLAB_BASE_URL</code>, <code>GITLAB_CLIENT_*</code></li>
+          <li><code>DATABASE_URL</code>, <code>REDIS_URL</code>, <code>BASE_URL</code>; <code>ENCRYPTION_KEY</code> when any linking is on</li>
+          <li>Console: <code>SLACK_CLIENT_*</code>, <code>CONSOLE_SESSION_SECRET</code>, <code>SLACK_TEAM_ID</code>, <code>BOT_URL</code>; on both: <code>CONSOLE_API_SECRET</code>, <code>CONSOLE_ADMIN_EMAILS</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Scaling</p>
+        <div class="card-header"><span class="card-dot muted"></span><h3>Replicas are safe</h3></div>
+        <ul>
+          <li>The one schedule, the daily cleanup, is a Bull repeat job, so there is no leader to elect</li>
+          <li>Bull spreads jobs; the delivered marker stops double posts</li>
+          <li>One replica is plenty for a normal workspace</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <span>mitten · architecture · as built</span>
+    <span>diagrams: diagram-design · updated 2026-11-01</span>
+  </div>
+</div>
+</body>
+</html>

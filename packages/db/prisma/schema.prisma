@@ -1,0 +1,149 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  // Generated into this package rather than the default node_modules/.prisma/client.
+  // Under pnpm's isolated linker that default is a different physical copy per
+  // package, and two nominally distinct PrismaClient types produce the same
+  // "is not assignable" wall two @slack/web-api copies once did. Optional in
+  // Prisma 6, deprecated since 6.6, required in 7.
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Simple model for basic functionality and health checks
+model HealthCheck {
+  id        Int      @id @default(autoincrement())
+  status    String   @default("ok")
+  timestamp DateTime @default(now()) @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("health_checks")
+}
+
+enum Provider {
+  GITHUB
+  GITLAB
+
+  @@map("provider")
+}
+
+// A Slack user's linked account on one git host
+model AccountLink {
+  id             Int      @id @default(autoincrement())
+  slackUserId    String   @map("slack_user_id")
+  slackTeamId    String   @map("slack_team_id")
+  provider       Provider
+  host           String
+  providerUserId String   @map("provider_user_id")
+  username       String
+  avatarUrl      String?  @map("avatar_url")
+  accessToken    String   @map("access_token") // encrypted with ENCRYPTION_KEY
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([slackUserId, provider, host])
+  @@unique([provider, host, providerUserId])
+  @@map("account_links")
+}
+
+// One PR/MR tracked from one Slack message
+model PRTracking {
+  id              Int              @id @default(autoincrement())
+  channelId       String           @map("channel_id")
+  channelName     String?          @map("channel_name")
+  messageTs       String?          @map("message_ts")
+  threadTs        String?          @map("thread_ts")
+  provider        Provider
+  host            String
+  repoPath        String           @map("repo_path") // lowercase
+  number          Int
+  url             String // as pasted
+  trackingStatus  PRTrackingStatus @default(TRACKING) @map("tracking_status")
+  createdByUserId String?          @map("created_by_user_id") // Slack user id; no FK — linking is optional
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  deliveries MessageDelivery[]
+
+  @@unique([channelId, messageTs, provider, host, repoPath, number])
+  @@index([provider, host, repoPath, number, trackingStatus])
+  @@map("pr_trackings")
+}
+
+enum PRTrackingStatus {
+  TRACKING
+  PAUSED
+  STOPPED
+
+  @@map("pr_tracking_status")
+}
+
+// One webhook delivery posted to one tracking's thread
+model MessageDelivery {
+  id              Int                   @id @default(autoincrement())
+  provider        Provider
+  deliveryId      String                @map("delivery_id")
+  eventType       String                @map("event_type")
+  providerEventId String                @map("provider_event_id")
+  trackingId      Int                   @map("tracking_id")
+  channelId       String                @map("channel_id")
+  threadTs        String?               @map("thread_ts")
+  slackMessageTs  String?               @map("slack_message_ts")
+  deliveryStatus  MessageDeliveryStatus @default(PENDING) @map("delivery_status")
+  errorMessage    String?               @map("error_message")
+  retryCount      Int                   @default(0) @map("retry_count")
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tracking PRTracking @relation(fields: [trackingId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, deliveryId, trackingId])
+  @@index([trackingId, createdAt])
+  @@index([createdAt])
+  @@map("message_deliveries")
+}
+
+enum MessageDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  RETRYING
+
+  @@map("message_delivery_status")
+}
+
+// One admin action taken in the console: who, what, on which target, and how it ended
+model ConsoleAuditEntry {
+  id               Int      @id @default(autoincrement())
+  actorEmail       String   @map("actor_email")
+  actorSlackUserId String   @map("actor_slack_user_id")
+  action           String
+  target           String
+  ok               Boolean
+  message          String
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@map("console_audit_entries")
+}
+
+// Present while an admin has paused the bot from the console; at most one row, id 1.
+// created_at is when it was paused. Postgres rather than Redis so an eviction or a Redis
+// without persistence can never silently resume it.
+model BotPause {
+  id                  Int      @id @default(1)
+  pausedByEmail       String   @map("paused_by_email")
+  pausedBySlackUserId String   @map("paused_by_slack_user_id")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("bot_pause")
+}

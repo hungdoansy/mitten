@@ -1,0 +1,23 @@
+{
+  "name": "@mitten/wire",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What goes over the wire between the bot and the console: the /admin request and response types, and the parsers both the bot and the console use",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "devDependencies": {
+    "@types/jest": "29.5.14",
+    "@types/node": "catalog:",
+    "jest": "29.7.0",
+    "ts-jest": "29.4.4",
+    "typescript": "catalog:"
+  }
+}

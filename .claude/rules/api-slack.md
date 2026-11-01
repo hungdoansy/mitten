@@ -1,0 +1,68 @@
+---
+paths:
+  - "apps/bot/src/services/slack/**"
+  - "apps/bot/src/services/rate-limiter.ts"
+  - "apps/bot/src/utils/formatters.ts"
+---
+
+# Slack
+
+## One dispatcher behind `/mitten` and `@mitten`
+
+`services/slack/commands.ts` holds the verb table (`VERBS`) and the parser. The slash command
+(`handlers.ts`) and the mention handler (`handlers/mentions.ts`) only deliver the reply. A new verb
+goes in `VERBS`; help, App Home and the mention fallback render from it, so it cannot go
+undocumented.
+
+Replies are ephemeral. A slash command answers with Bolt's `respond()`, which uses the command's
+`response_url` and works in channels the bot is not in. Use `slackSender.postEphemeral` only where
+there is no `respond()` — a mention, a message shortcut, an unconfigured-host hint, the link nudge.
+
+## Messages
+
+- Thread replies use `thread_ts`; never `reply_broadcast`. Set `unfurl_links: false`.
+- **Notification text vs channel display.** Slack shows top-level `text` in the channel and uses
+  it for notifications. Attachment messages (comments, reviews, pushes) set `text: ""` and carry the summary
+  in the attachment's `fallback`; block messages set `text` to the summary.
+- **User text is escaped** with `escapeMrkdwn` (`utils/slack.ts`) before it reaches mrkdwn, so a
+  PR title or comment cannot ping `<!channel>`. Strip HTML comments (`stripHtmlComments`), truncate
+  (`truncateMarkdownContent`), escape, then convert (`formatBodyForSlack`) — truncating escaped
+  text can cut an entity. The markdown rules in `utils/markdown.ts` run on escaped text, so every
+  `<` they emit is their own; a link they make goes only to `http(s)://` or `mailto:`.
+- **Mentions** come from `resolveActor` (`services/mentions.ts`): `<@U…>` only for a linked
+  account, otherwise the escaped `@username`.
+- Dates shown to people pass `timeZone: "Asia/Ho_Chi_Minh"`; the server runs in UTC.
+
+## One sender, two paths
+
+**Every Slack write goes through `slackSender`** (`services/slack/sender.ts`): posts, ephemerals,
+deletes, reactions, App Home, DMs. `services/slack/__tests__/sender-fence.test.ts` fails CI on a
+direct `chat.*`, `reactions.*`, `views.*` or `conversations.open` call anywhere else. Its client
+retries twice and honors Slack's `Retry-After`; never raise the retries back toward the SDK's
+default, which can hold a queue worker for half an hour.
+
+- **A reply to the person who asked** (an ephemeral, App Home, a DM) calls `slackSender` at once.
+- **A post into a channel or thread** is a notice queued through `enqueueNotice`
+  (`services/outbox`), never a direct `slackSender.post`. Its Slack layout lives in `renderNotice`
+  (`services/slack/render.ts`); producers never build blocks. See
+  [queues](queue-patterns.md).
+
+## Rate limiting
+
+Pacing happens in each channel's outbox, never in the client. `enqueueNotice` delays a notice
+behind what is already waiting in that channel, and the worker reserves the per-channel slot
+(`services/rate-limiter.ts`, `rate_limit:channel:{id}`) and sleeps for the backoff it is given
+(`respectChannelRateLimit` in `services/outbox/worker.ts`) — never check once and post anyway.
+The delay is `rateLimit.channelDelay` in `apps/bot/src/config/index.ts`.
+
+## Identity
+
+`SlackService.initialize()` calls `auth.test` and caches the bot's user id; `isMittenBot` matches a
+message's `bot_id` against the app id so mitten never tracks its own posts.
+
+## Scopes
+
+`slack-app-manifest.yml` declares every scope, event and shortcut. `services/slack/__tests__/manifest.test.ts`
+fails when code calls a Web API method, registers an event or uses a shortcut id the manifest does
+not cover: add the scope there and to the test's method table. A scope change needs the app
+reinstalled before the token carries it.

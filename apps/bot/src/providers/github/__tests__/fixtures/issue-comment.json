@@ -1,0 +1,23 @@
+{
+  "_source": "synthetic, trimmed to the fields mitten reads; shapes follow https://docs.github.com/en/webhooks/webhook-events-and-payloads",
+  "_event": "issue_comment",
+  "repository": {
+    "full_name": "Acme/API",
+    "html_url": "https://github.com/Acme/API"
+  },
+  "action": "created",
+  "issue": {
+    "html_url": "https://github.com/Acme/API/pull/12",
+    "number": 12,
+    "pull_request": {}
+  },
+  "comment": {
+    "id": 11,
+    "body": "Looks good",
+    "user": {
+      "login": "octocat",
+      "id": 1
+    },
+    "html_url": "https://github.com/Acme/API/pull/12#issuecomment-11"
+  }
+}

@@ -1,0 +1,93 @@
+name: CI
+
+# Deliberately no `push` trigger. The release workflow (release.yml) calls this
+# workflow as its `check` job, so a tag push already runs this gate.
+on:
+  pull_request:
+  workflow_call:
+
+# The literal `ci-` prefix is load-bearing: it keeps this group disjoint from
+# the release workflow's own group. When release.yml calls
+# this workflow, `github.workflow` can resolve to the caller's name, so
+# without the prefix the called run would share its caller's group and cancel it.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  # Do not rename this job or its `name:`. The check renders as
+  # `check / Format, lint, typecheck, test, build`, and that exact string is what
+  # branch protection matches — renaming either half silently unmatches the rule
+  # and the required check goes missing rather than red.
+  check:
+    name: Format, lint, typecheck, test, build
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      # No `version:` input on purpose: the action reads `packageManager` from the root
+      # package.json, which is the single place the pnpm version is declared.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24.22.2"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Typecheck, tests and build all resolve model types from the generated
+      # Prisma client. Without this they fail with phantom errors like
+      # "Property 'pRTracking' does not exist on type 'PrismaClient'", which
+      # read as real code errors but only mean the client was never generated.
+      - name: Generate Prisma client
+        run: pnpm --filter @mitten/db run db:generate
+
+      # Not a convenience: apps/bot resolves @mitten/db through
+      # its compiled dist/ and its `types` entry, because the bot is node10 and
+      # bare tsc will not transpile TypeScript from another package. Without this
+      # every typecheck and test fails with "Cannot find module '@mitten/db'".
+      - name: Build shared packages
+        run: pnpm --filter "./packages/*" run build
+
+      # Format and lint run once from the root against the single shared configs.
+      - name: Format check
+        run: pnpm run format
+
+      - name: Lint
+        run: pnpm run lint
+
+      # `pnpm run build` runs tsc as well, so this overlaps it by a few seconds.
+      # Kept on purpose: it fails ahead of the slower test step, and it is the
+      # `tsc --noEmit` gate CLAUDE.md and README tell contributors to keep green.
+      #
+      # `pnpm exec`, never `npx`: npx falls back to fetching from the registry when the
+      # binary is missing locally, so a broken install would typecheck against some
+      # arbitrary TypeScript instead of failing. pnpm exec only runs the pinned local one.
+      - name: Typecheck
+        run: pnpm -r exec tsc --noEmit
+
+      # apps/bot/scripts sits outside that app's rootDir, so `pnpm -r exec tsc` above
+      # never sees it. It went unchecked long enough for test-slack.ts to throw on a
+      # config field that no longer existed, and for a doc to document the dead field.
+      - name: Typecheck operator scripts
+        run: pnpm --filter @mitten/bot exec tsc --noEmit -p tsconfig.scripts.json
+
+      - name: Test
+        run: pnpm test
+
+      # Catches emit and path-alias breakage (tsc-alias) that --noEmit cannot see.
+      - name: Build
+        run: pnpm run build

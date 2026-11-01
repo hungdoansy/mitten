@@ -1,0 +1,25 @@
+/** Buttons carry the provider in their `value`, so one action serves every provider. */
+export const ACTIONS = {
+  LINK_ACCOUNT: "link_account",
+  UNLINK_ACCOUNT: "unlink_account",
+} as const
+
+export const SHORTCUTS = {
+  TRACK_PRS: "track_prs_shortcut",
+  UNTRACK_PRS: "untrack_prs_shortcut",
+} as const
+
+export const COMMANDS = {
+  /** The one slash command. Every verb is a subcommand, shared with `@mitten`. */
+  MITTEN: "/mitten",
+} as const
+
+export const MAX_TRUNCATION_LENGTH = 500
+
+export const COLORS = {
+  COMMENTED: "#9ca3af",
+  PUSHED: "#3b82f6",
+} as const
+
+/** What a paused bot tells someone who asked it for something (`services/pause.ts`). */
+export const PAUSED_TEXT = "⏸️ mitten is paused by an admin, so it is not tracking or posting right now."

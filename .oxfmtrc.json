@@ -1,0 +1,27 @@
+{
+  "useTabs": false,
+  "tabWidth": 2,
+  "printWidth": 120,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "trailingComma": "es5",
+  "semi": false,
+  "arrowParens": "always",
+  "bracketSameLine": false,
+  "bracketSpacing": true,
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    "out",
+    "public",
+    "logs",
+    "coverage",
+    "build",
+    "**/src/generated",
+    "**/generated",
+    "docs",
+    "**/*.md",
+    "**/.next"
+  ]
+}

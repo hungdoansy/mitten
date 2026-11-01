@@ -1,0 +1,23 @@
+{
+  "$comment": "Shared compiler options for every workspace package. It deliberately carries NO `module`, `moduleResolution`, `rootDir`, `outDir`, `baseUrl`, or `paths`: apps/bot is CommonJS with no moduleResolution (node10, which ignores `exports` maps) while apps/console needs `bundler`, so either key here would break one of them. Each package sets its own.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "removeComments": false
+  }
+}

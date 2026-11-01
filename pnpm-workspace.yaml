@@ -1,0 +1,73 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 11 restricts .npmrc to auth and registry settings, so every other knob
+# lives here. Do not reintroduce an .npmrc for these.
+
+# Any ad-hoc `pnpm add` writes an exact version rather than a caret range.
+saveExact: true
+
+# Required by `pnpm deploy` (apps/bot/Dockerfile): without it, workspace
+# dependencies deploy as symlinks that dangle once copied across a build stage.
+injectWorkspacePackages: true
+
+# pnpm 10 began blocking dependency lifecycle scripts by default and pnpm 11
+# replaced onlyBuiltDependencies/neverBuiltDependencies with this single map.
+# strictDepBuilds is on by default, so an unlisted Prisma build script is a hard
+# error rather than a silent skip.
+# Each entry is a grant to run arbitrary code at install time, so decide them one
+# at a time rather than blanket-approving whatever pnpm reports.
+allowBuilds:
+  # Places the query-engine binaries the client cannot run without.
+  prisma: true
+  "@prisma/client": true
+  "@prisma/engines": true
+  # Links the platform-specific binary that tsx (via esbuild) needs to start.
+  esbuild: true
+  # An optional native accelerator for msgpackr, reached through bull. Declining it
+  # costs a little serialization speed and nothing else — msgpackr falls back to its
+  # pure-JS path — while avoiding a native toolchain in every build and image.
+  msgpackr-extract: false
+  # Next.js pulls both. sharp is its optional image optimizer and unrs-resolver a
+  # native resolver; the scaffold declines both by default and Next falls back.
+  sharp: false
+  unrs-resolver: false
+
+# Security pins for transitive dependencies (pnpm audit --prod, 2026-10-31). Each is the
+# lowest version that fixes its high/critical advisories; drop an entry once the parent
+# package ships the fix itself.
+overrides:
+  # @slack/web-api (via bolt) pins axios 1.x below the fixes for several ReDoS and
+  # prototype-pollution advisories, and follow-redirects below its header-leak fixes.
+  axios: 1.20.0
+  follow-redirects: 1.16.2
+  # express 4 (ours) and express 5 (bolt's) pull vulnerable body-parser, path-to-regexp and
+  # proxy-addr (critical: IP spoofing through IPv4-mapped IPv6).
+  "body-parser@<1.20.9": 1.20.9
+  "body-parser@>=2 <2.4.0": 2.4.0
+  "path-to-regexp@<0.1.13": 0.1.13
+  proxy-addr: 2.0.8
+  # bolt's express 5 resolves qs below the arrayLimit / prototype-pollution fixes (6.16.1).
+  "qs@<6.16.1": 6.16.2
+  # @prisma/config pins deepmerge-ts 7.1.5 (stack exhaustion) and an effect below its
+  # context-leak fix. deepmerge-ts 8 is a major, proven by generate + migrate in the commit.
+  deepmerge-ts: 8.0.0
+  "effect@<3.20.0": 3.20.0
+
+# One declaration per shared version. This is what stops @prisma/client drifting
+# between apps/bot and packages/db — two nominally distinct PrismaClient types
+# produce the same "is not assignable" wall two @slack/web-api copies once did.
+# Values must be exact; a range here crashes `pnpm update --lockfile-only`.
+# oxlint and oxfmt are deliberately absent: only the root runs them.
+catalog:
+  "@prisma/client": 6.15.0
+  dotenv: 16.3.1
+  ioredis: 5.7.0
+  "@types/node": 24.13.3
+  prisma: 6.15.0
+  typescript: 5.4.5
+  # Runs apps/bot's dev server (`tsx watch`).
+  tsx: 4.6.2
+  # Env validation in apps/bot and apps/console.
+  zod: 4.6.7

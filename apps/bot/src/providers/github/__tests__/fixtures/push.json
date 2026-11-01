@@ -1,0 +1,13 @@
+{
+  "_source": "synthetic, trimmed to the fields mitten reads; shapes follow https://docs.github.com/en/webhooks/webhook-events-and-payloads",
+  "_event": "push",
+  "repository": {
+    "full_name": "Acme/API",
+    "html_url": "https://github.com/Acme/API"
+  },
+  "ref": "refs/heads/main",
+  "sender": {
+    "login": "alice",
+    "id": 2
+  }
+}

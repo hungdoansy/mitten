@@ -1,0 +1,33 @@
+{
+  "name": "@mitten/console",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Admin console for mitten — Slack sign-in, and views and admin actions through the bot's /admin API",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev -p 7061",
+    "build": "next build",
+    "start": "next start -p 7061",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@mitten/wire": "workspace:*",
+    "dotenv": "catalog:",
+    "jose": "5.10.0",
+    "next": "16.4.2",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/jest": "29.5.14",
+    "@types/node": "catalog:",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "jest": "29.7.0",
+    "tailwindcss": "4.3.3",
+    "ts-jest": "29.4.4",
+    "typescript": "catalog:"
+  }
+}

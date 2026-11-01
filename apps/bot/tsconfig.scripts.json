@@ -1,0 +1,11 @@
+{
+  "$comment": "The operator scripts, which the app's own tsconfig cannot cover: they sit outside rootDir (./src), so widening `include` there would break the build rather than typecheck them. A separate noEmit project is the only way to put them under a compiler at all — and nothing did until scripts/test-slack.ts had been throwing on a field that no longer existed for long enough that a doc documented the dead field.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["./scripts/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

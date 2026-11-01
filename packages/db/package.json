@@ -1,0 +1,30 @@
+{
+  "name": "@mitten/db",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prisma schema, migrations and the generated client. The bot is its only consumer",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "generated",
+    "prisma"
+  ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "db:reset": "prisma migrate reset"
+  },
+  "dependencies": {
+    "@prisma/client": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "prisma": "catalog:",
+    "typescript": "catalog:"
+  }
+}

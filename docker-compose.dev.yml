@@ -1,0 +1,42 @@
+# Backing services for local development: `pnpm dev` starts these, waits for both
+# health checks, then runs the bot on the host with tsx watch.
+#
+# Credentials default to the values in .env.example, and compose reads the root
+# .env for overrides, so DATABASE_URL and REDIS_URL there point straight at these.
+#
+# A separate project name keeps these volumes apart from docker-compose.yml's.
+name: mitten-dev
+
+services:
+  postgres:
+    image: postgres:15.19-alpine@sha256:54e0dd8e8cddcdbb9156c2486eed5a43eccb7214d7c6828097d41ce049fb3984
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mitten}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mitten}
+      POSTGRES_DB: ${POSTGRES_DB:-mitten}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  redis:
+    image: redis:7.4.12-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres_data:
+  redis_data:

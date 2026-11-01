@@ -1,0 +1,173 @@
+jest.mock("@/services/slack/sender", () => ({
+  slackSender: {
+    post: (args: unknown) => mockClient.chat.postMessage(args as never),
+    postEphemeral: (args: unknown) => mockClient.chat.postEphemeral(args as never),
+    delete: (channel: string, ts: string) => mockClient.chat.delete({ channel, ts }),
+  },
+}))
+const mockPrisma = {
+  pRTracking: { findMany: jest.fn(), upsert: jest.fn() },
+  accountLink: { findFirst: jest.fn() },
+}
+jest.mock("@/database/prisma", () => ({ prismaClient: mockPrisma }))
+const mockOpenThreadParticipants = jest.fn()
+jest.mock("@/services/cache", () => ({
+  cacheService: {
+    onPRTrackingChanged: jest.fn(),
+    openThreadParticipants: (...args: unknown[]) => mockOpenThreadParticipants(...args),
+  },
+}))
+jest.mock("@/services/slack", () => ({ slackService: { getBotUserId: () => "U_BOT" } }))
+jest.mock("@/services/slack/untrack", () => ({ untrack: jest.fn() }))
+const mockEnqueueNotice = jest.fn()
+jest.mock("@/services/outbox", () => ({ enqueueNotice: (...args: unknown[]) => mockEnqueueNotice(...args) }))
+jest.mock("@/utils/logger", () => ({
+  logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+}))
+const mockNudge = jest.fn()
+jest.mock("@/services/slack/link-nudge", () => ({ nudgeUnlinkedPoster: (...args: unknown[]) => mockNudge(...args) }))
+const mockGetPr = jest.fn()
+jest.mock("@/providers/registry", () => {
+  const { matchGithubPrUrls } = jest.requireActual("@/providers/github/urls")
+  return {
+    matchAll: (text: string) => matchGithubPrUrls(text, "github.com"),
+    enabledAdapters: () => [{ host: "github.com" }],
+    adapterFor: () => ({ getPr: mockGetPr }),
+  }
+})
+
+import type { WebClient } from "@slack/web-api"
+
+import { handleReviewMessage } from "@/services/slack/handlers/pr-tracking"
+
+const postMessage = jest.fn()
+const mockClient = {
+  chat: { postMessage, postEphemeral: jest.fn(), delete: jest.fn() },
+  conversations: { info: jest.fn().mockResolvedValue({ channel: { name: "eng" } }) },
+} as unknown as WebClient
+
+const message = (text: string) => ({ text, channel: "C1", user: "U1", ts: "100.1" })
+const ack = () => {
+  expect(mockEnqueueNotice).toHaveBeenCalledTimes(1)
+  return mockEnqueueNotice.mock.calls[0][0]
+}
+
+beforeEach(() => {
+  mockPrisma.pRTracking.findMany.mockReset().mockResolvedValue([])
+  mockPrisma.pRTracking.upsert.mockReset().mockResolvedValue({})
+  mockPrisma.accountLink.findFirst.mockReset().mockResolvedValue(null)
+  mockNudge.mockReset()
+  mockOpenThreadParticipants.mockReset()
+  mockEnqueueNotice.mockReset().mockResolvedValue(undefined)
+  mockGetPr.mockReset().mockResolvedValue(null)
+  postMessage.mockReset().mockResolvedValue({ ok: true, ts: "200.2", message: { thread_ts: "100.1" } })
+})
+
+describe("handleReviewMessage", () => {
+  it("tracks two spellings of one PR as one row", async () => {
+    await handleReviewMessage(
+      message("review https://github.com/Acme/API/pull/12 and https://github.com/acme/api/pull/12/files"),
+      mockClient
+    )
+    expect(mockPrisma.pRTracking.upsert).toHaveBeenCalledTimes(1)
+    expect(mockPrisma.pRTracking.upsert.mock.calls[0][0].create).toEqual(
+      expect.objectContaining({ provider: "GITHUB", host: "github.com", repoPath: "acme/api", number: 12 })
+    )
+  })
+
+  it("tracks a PR posted by someone with no linked account, and nudges them", async () => {
+    const ephemeral = mockClient.chat.postEphemeral as jest.Mock
+    ephemeral.mockClear()
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+
+    expect(mockPrisma.pRTracking.upsert).toHaveBeenCalledTimes(1)
+    expect(ephemeral).not.toHaveBeenCalled() // no "please link" gate
+    expect(mockNudge).toHaveBeenCalledWith("C1", "U1", ["github"])
+  })
+
+  it("queues the ack with each PR's title, and posts nothing itself", async () => {
+    mockGetPr.mockResolvedValue({ title: "Fix login" })
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(ack().notice).toEqual({
+      kind: "tracked",
+      lines: [{ ref: expect.objectContaining({ repoPath: "acme/api", number: 12 }), title: "Fix login" }],
+    })
+    expect(ack().key).toMatch(/^tracked:C1:100\.1:/)
+    expect(postMessage).not.toHaveBeenCalled()
+  })
+
+  it("still tracks a PR the host cannot read, with no title in the ack", async () => {
+    mockGetPr.mockRejectedValue(new Error("network down"))
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(ack().notice.lines[0].title).toBeNull()
+    expect(mockPrisma.pRTracking.upsert).toHaveBeenCalledTimes(1)
+  })
+
+  it("saves the trackings before queueing the ack, so the outbox can stop them if the thread is gone", async () => {
+    let savedFirst = false
+    mockEnqueueNotice.mockImplementation(async () => {
+      savedFirst = mockPrisma.pRTracking.upsert.mock.calls.length > 0
+    })
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(savedFirst).toBe(true)
+  })
+
+  it("keeps the tracking when the ack cannot be queued", async () => {
+    mockEnqueueNotice.mockRejectedValue(new Error("redis down"))
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(mockPrisma.pRTracking.upsert).toHaveBeenCalledTimes(1)
+    expect(mockNudge).toHaveBeenCalled()
+  })
+
+  it("queues no ack when every PR is already tracked on the message", async () => {
+    mockPrisma.pRTracking.findMany.mockResolvedValue([
+      {
+        provider: "GITHUB",
+        host: "github.com",
+        repoPath: "acme/api",
+        number: 12,
+        url: "https://github.com/acme/api/pull/12",
+        threadTs: "100.1",
+      },
+    ])
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(mockEnqueueNotice).not.toHaveBeenCalled()
+    expect(mockPrisma.pRTracking.upsert).not.toHaveBeenCalled()
+  })
+
+  it("starts recording who joins a newly tracked thread", async () => {
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(mockOpenThreadParticipants).toHaveBeenCalledWith("C1", "100.1")
+  })
+
+  it("leaves a thread tracked before alone when a PR is added to it", async () => {
+    mockPrisma.pRTracking.findMany.mockResolvedValue([
+      {
+        provider: "GITHUB",
+        host: "github.com",
+        repoPath: "acme/api",
+        number: 11,
+        url: "https://github.com/acme/api/pull/11",
+        threadTs: "150.5",
+      },
+    ])
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(mockPrisma.pRTracking.upsert).toHaveBeenCalledTimes(1)
+    expect(mockOpenThreadParticipants).not.toHaveBeenCalled()
+  })
+
+  it("threads on the message itself, not on the confirmation", async () => {
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(ack().threadTs).toBe("100.1")
+    expect(mockPrisma.pRTracking.upsert.mock.calls[0][0].create.threadTs).toBe("100.1")
+  })
+
+  it("threads on the root when the tracked message is itself a reply", async () => {
+    await handleReviewMessage(
+      { ...message("review https://github.com/acme/api/pull/12"), thread_ts: "90.9" },
+      mockClient
+    )
+    expect(ack().threadTs).toBe("90.9")
+    expect(mockPrisma.pRTracking.upsert.mock.calls[0][0].create.threadTs).toBe("90.9")
+  })
+})

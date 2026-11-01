@@ -1,0 +1,30 @@
+{
+  "_source": "synthetic, trimmed to the fields mitten reads; shapes follow https://docs.github.com/en/webhooks/webhook-events-and-payloads",
+  "_event": "pull_request_review",
+  "repository": {
+    "full_name": "Acme/API",
+    "html_url": "https://github.com/Acme/API"
+  },
+  "action": "submitted",
+  "pull_request": {
+    "html_url": "https://github.com/Acme/API/pull/12",
+    "number": 12,
+    "user": {
+      "login": "alice",
+      "id": 2
+    },
+    "head": {
+      "sha": "abc123"
+    }
+  },
+  "review": {
+    "id": 10,
+    "state": "approved",
+    "body": null,
+    "user": {
+      "login": "dependabot[bot]",
+      "id": 49699333
+    },
+    "html_url": "https://github.com/Acme/API/pull/12#pullrequestreview-10"
+  }
+}

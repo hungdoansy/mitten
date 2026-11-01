@@ -1,0 +1,100 @@
+# Self-hosting mitten: the published image, a one-shot migration, Postgres and Redis.
+#
+#   cp .env.example .env   # fill in Slack, the provider(s), ENCRYPTION_KEY and BASE_URL
+#   docker compose up -d
+#
+# The admin console is opt-in: fill in the console block of .env, then
+#   docker compose --profile console up -d
+#
+# `app` waits for the migration to finish, and the migration waits for Postgres. Pin a
+# release with MITTEN_VERSION=1.0.0; it defaults to the latest image. For local development
+# use docker-compose.dev.yml (`pnpm dev`) instead.
+
+x-mitten: &mitten
+  image: ghcr.io/hungdoansy/mitten:${MITTEN_VERSION:-latest}
+  # Build from this checkout instead of pulling:
+  # build:
+  #   context: .
+  #   dockerfile: apps/bot/Dockerfile
+  env_file: .env
+  environment: &mitten-env
+    # .env's DATABASE_URL and REDIS_URL point at localhost for the host-side scripts; inside
+    # this network the services are reached by name, so these two are set here instead.
+    DATABASE_URL: postgresql://${POSTGRES_USER:-mitten}:${POSTGRES_PASSWORD:-mitten}@postgres:5432/${POSTGRES_DB:-mitten}
+    REDIS_URL: redis://redis:6379
+    # .env.example sets NODE_ENV=development for the local bot; inside a container that would
+    # override the image's production default and turn JSON logs back into readable ones.
+    NODE_ENV: production
+
+services:
+  app:
+    <<: *mitten
+    ports:
+      - "7060:7060"
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  console:
+    <<: *mitten
+    image: ghcr.io/hungdoansy/mitten-console:${MITTEN_VERSION:-latest}
+    # build:
+    #   context: .
+    #   dockerfile: apps/console/Dockerfile
+    profiles: ["console"]
+    # The console reaches neither Postgres nor Redis, only the bot's /admin API, by service name.
+    # .env's PORT is the bot's (7060); without this it overrides the image's 7061 and the
+    # console listens on a port compose does not publish.
+    environment:
+      BOT_URL: http://app:7060
+      NODE_ENV: production
+      PORT: "7061"
+    ports:
+      - "7061:7061"
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  migration:
+    <<: *mitten
+    command: ["pnpm", "run", "db:migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  postgres:
+    image: postgres:15.19-alpine@sha256:54e0dd8e8cddcdbb9156c2486eed5a43eccb7214d7c6828097d41ce049fb3984
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mitten}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mitten}
+      POSTGRES_DB: ${POSTGRES_DB:-mitten}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.12-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:

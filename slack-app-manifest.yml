@@ -1,0 +1,68 @@
+# Slack app manifest for mitten. Paste it at https://api.slack.com/apps → Create New App →
+# From a manifest, then replace YOUR_HOST with the bot's public host. Bolt serves commands,
+# shortcuts, interactivity and events on the one /slack/events path. The admin console signs
+# in with "Sign in with Slack"; replace YOUR_CONSOLE_HOST with its host, or drop the redirect URL
+# if you do not run the console. Sign-in asks for `openid email` itself: listing them as user
+# scopes here breaks Install to Workspace, which cannot mix them with bot scopes.
+#
+# Scopes follow the Web API methods the code calls; apps/bot/src/services/slack/manifest.test.ts
+# fails when a new call, event or shortcut is not covered here. Changing a scope does nothing
+# until the app is reinstalled to the workspace.
+display_information:
+  name: mitten
+  description: Syncs GitHub pull requests and GitLab merge requests into Slack threads.
+features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: true
+  bot_user:
+    display_name: mitten
+    always_online: true
+  slash_commands:
+    - command: /mitten
+      url: https://YOUR_HOST/slack/events
+      description: What mitten does in this channel, and your account links
+      usage_hint: help | status | link <provider> | unlink <provider> | untrack
+      should_escape: false
+  shortcuts:
+    - name: Track PRs
+      type: message
+      callback_id: track_prs_shortcut
+      description: Track the pull requests linked in this message
+    - name: Untrack PRs
+      type: message
+      callback_id: untrack_prs_shortcut
+      description: Stop tracking the pull requests linked in this message
+oauth_config:
+  redirect_urls:
+    - https://YOUR_CONSOLE_HOST/api/auth/slack/callback
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history
+      - channels:read
+      - chat:write
+      - chat:write.customize
+      - commands
+      - groups:history
+      - groups:read
+      - im:write
+      - reactions:read
+      - reactions:write
+      - users:read
+settings:
+  event_subscriptions:
+    request_url: https://YOUR_HOST/slack/events
+    bot_events:
+      - app_home_opened
+      - app_mention
+      - message.channels
+      - message.groups
+      - reaction_added
+  interactivity:
+    is_enabled: true
+    request_url: https://YOUR_HOST/slack/events
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

@@ -1,0 +1,32 @@
+{
+  "name": "mitten",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo for mitten — a Slack bot that syncs GitHub PRs and GitLab MRs into Slack threads, and its admin console",
+  "license": "MIT",
+  "author": "hungdoansy",
+  "scripts": {
+    "dev": "docker compose -f docker-compose.dev.yml up -d --wait && pnpm --filter @mitten/bot dev",
+    "dev:console": "pnpm --filter @mitten/console dev",
+    "dev:site": "pnpm --filter @mitten/site dev",
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test",
+    "typecheck": "pnpm -r exec tsc --noEmit",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt --check .",
+    "format:fix": "oxfmt --write .",
+    "check": "oxlint && oxfmt --check .",
+    "check:fix": "oxlint --fix && oxfmt --write ."
+  },
+  "devDependencies": {
+    "oxfmt": "0.44.0",
+    "oxlint": "1.59.0",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": "24.22.2",
+    "pnpm": "11.1.3"
+  },
+  "packageManager": "pnpm@11.1.3"
+}
