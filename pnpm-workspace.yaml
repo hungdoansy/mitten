@@ -54,6 +54,15 @@ overrides:
   # context-leak fix. deepmerge-ts 8 is a major, proven by generate + migrate in the commit.
   deepmerge-ts: 8.0.0
   "effect@<3.20.0": 3.20.0
+  # Dev tooling only (pnpm audit, 2026-11-02); none of these ship in an image. ts-jest's
+  # handlebars, jest's js-yaml and brace-expansion (through babel-plugin-istanbul) and oxfmt's
+  # tinypool each have a patch release in the same major. tsx 4.6.2 pins esbuild 0.18, whose
+  # dev server answers any origin; tsx never starts it, but 0.25 is a drop-in for its transform.
+  "handlebars@<4.7.10": 4.7.10
+  "js-yaml@>=3 <3.15.2": 3.15.2
+  "brace-expansion@<1.1.21": 1.1.21
+  "tinypool@<2.1.2": 2.1.2
+  "esbuild@<0.24.3": 0.25.12
 
 # One declaration per shared version. This is what stops @prisma/client drifting
 # between apps/bot and packages/db — two nominally distinct PrismaClient types
