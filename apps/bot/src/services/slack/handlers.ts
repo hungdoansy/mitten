@@ -59,11 +59,13 @@ export function registerEventHandlers(
     }
   })
 
-  // Add general action logging to catch any unhandled button clicks
-  app.action(/.+/, async ({ body }) => {
+  // Logs any button click no handler claims. Ids only: the body carries a response_url that can
+  // post to the channel for 30 minutes, and the legacy verification token.
+  app.action(/.+/, async ({ body, action }) => {
     logger.info("A button/action clicked", {
       userId: body.user.id,
-      body: JSON.stringify(body, null, 2),
+      actionId: "action_id" in action ? action.action_id : undefined,
+      channelId: body.channel?.id,
     })
   })
 }

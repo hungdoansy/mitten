@@ -226,7 +226,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
       logger.info("[reaction_added] PR link match", {
         channelId,
         messageTs,
-        text: messageText.substring(0, 200),
+        textLength: messageText.length,
         matchCount: matches.length,
         matches: matches.map((ref) => ref.url),
       })
@@ -289,8 +289,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
         user: "user" in message ? message.user : undefined,
         channel: message.channel,
         channelType: "channel_type" in message ? message.channel_type : undefined,
-        text: "text" in message ? message.text?.substring(0, 200) : undefined,
-        hasText: "text" in message && !!message.text,
+        textLength: "text" in message ? message.text?.length : undefined,
         slackTs: message.ts,
         thread_ts: "thread_ts" in message ? message.thread_ts : undefined,
         bot_id: "bot_id" in message ? message.bot_id : undefined,
@@ -344,7 +343,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
         logger.info("[app.message] forwarding to handlePRLinkMessage", {
           channel: message.channel,
           ts: message.ts,
-          textPreview: message.text.substring(0, 200),
+          textLength: message.text.length,
           asksForReview: asksForReview(message.text),
         })
         await handlePRLinkMessage(message, msgClient)
@@ -357,7 +356,8 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
     } catch (error) {
       logger.error("[app.message] error", {
         error,
-        slackMessage: message,
+        channelId: message.channel,
+        slackTs: message.ts,
       })
     }
   })
@@ -371,7 +371,7 @@ async function handlePRLinkMessage(message: any, client: WebClient): Promise<voi
     channelId: message.channel,
     userId: message.user,
     messageTs: message.ts,
-    textPreview: message.text.substring(0, 200),
+    textLength: message.text.length,
     matchCount: matches.length,
     asksForReview: wantsReview,
   })
@@ -422,7 +422,6 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
     logger.info("[handleReviewMessage] skip: no PR or MR links found", {
       channelId: message.channel,
       userId: message.user,
-      text: message.text,
     })
     return
   }
@@ -430,7 +429,6 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
   logger.info("[handleReviewMessage] PR links found", {
     channelId: message.channel,
     userId: message.user,
-    text: message.text,
     matches: refs.map((ref) => ref.url),
   })
 

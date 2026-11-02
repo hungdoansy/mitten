@@ -78,10 +78,12 @@ asked go straight through `slackSender`.
 ## Logging
 
 `logger` from `@/utils/logger`; JSON in production. `apps/bot/src/utils/__tests__/logging-convention.test.ts`
-enforces all three:
+enforces the first, second and last:
 
 - Pass the `Error` itself: `logger.error("message", { error })` — never `error.message`.
 - Context is an object literal with flat keys (`channelId`, `prUrl`), never a positional argument.
+- Never log a Slack payload or a message's text: ids, lengths and PR URLs only. A payload carries a
+  `response_url` that can post to the channel, and message text is the workspace's private talk.
 - Never use a key the pipeline owns (`timestamp`, `message`, `level`, `status`, `service`, `env`,
   `version`, `host`, `hostname`, `name`); namespace it (`httpStatus`, `prHost`) —
   [why](docs/solutions/conventions/winston-timestamp-meta-key-overwrites-the-log-time.md).
