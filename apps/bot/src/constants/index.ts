@@ -16,6 +16,12 @@ export const COMMANDS = {
 
 export const MAX_TRUNCATION_LENGTH = 500
 
+/**
+ * How much of a comment or review body is read at all. Only 500 characters are shown, and GitLab
+ * allows a million, so the rest is cut before any regex runs over it.
+ */
+export const MAX_BODY_SCAN_LENGTH = 20_000
+
 export const COLORS = {
   COMMENTED: "#9ca3af",
   PUSHED: "#3b82f6",

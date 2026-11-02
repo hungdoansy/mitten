@@ -262,6 +262,19 @@ describe("stripHtmlComments", () => {
     const code = "```html\n<!-- keep -->\n```"
     expect(stripHtmlComments(code)).toBe(code)
   })
+
+  it("keeps an unclosed fence to the end", () => {
+    const code = "a<!-- x -->\n```\n<!-- keep -->"
+    expect(stripHtmlComments(code)).toBe("a\n```\n<!-- keep -->")
+  })
+
+  // Regression: unclosed fences were quadratic; 80k characters took over a second.
+  it("stays linear on many unclosed fences", () => {
+    const body = "```a\n".repeat(50_000)
+    const start = performance.now()
+    stripHtmlComments(body)
+    expect(performance.now() - start).toBeLessThan(200)
+  })
 })
 
 const github = {

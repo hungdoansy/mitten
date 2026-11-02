@@ -1,4 +1,4 @@
-import { COLORS, MAX_TRUNCATION_LENGTH } from "@/constants"
+import { COLORS, MAX_BODY_SCAN_LENGTH, MAX_TRUNCATION_LENGTH } from "@/constants"
 import type { PrEvent, PrRef, ProviderKind } from "@/providers/types"
 import type { SlackSender } from "@/services/mentions"
 import { type MentionTags, proseLineToMrkdwn, stripHtmlComments, tableLength, tableToMrkdwn } from "@/utils/markdown"
@@ -146,7 +146,7 @@ export function formatBodyForSlack(content: string, tags?: MentionTags): string 
  * converted, so no entity is cut mid-encode.
  */
 function bodyText(body: string | undefined, tags?: MentionTags): string | null {
-  const visible = body && stripHtmlComments(body)
+  const visible = body && stripHtmlComments(body.slice(0, MAX_BODY_SCAN_LENGTH))
   if (!visible?.trim()) return null
   return formatBodyForSlack(escapeMrkdwn(truncateMarkdownContent(visible)), tags) || null
 }

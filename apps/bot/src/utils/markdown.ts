@@ -7,10 +7,12 @@
 
 /**
  * Drop HTML comments, outside fenced code. PR templates are full of them, and they go before
- * truncation so a template's instructions cannot spend the whole length budget.
+ * truncation so a template's instructions cannot spend the whole length budget. An unclosed fence
+ * runs to the end, as on the host; without that alternative every fence line rescans the rest of
+ * the body, which is quadratic.
  */
 export function stripHtmlComments(body: string): string {
-  return body.replace(/^(`{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$|<!--[\s\S]*?(?:-->|(?![\s\S]))/gm, (match) =>
+  return body.replace(/^(`{3,})[^\n]*\n[\s\S]*?(?:^\1[ \t]*$|(?![\s\S]))|<!--[\s\S]*?(?:-->|(?![\s\S]))/gm, (match) =>
     match.startsWith("<!--") ? "" : match
   )
 }
