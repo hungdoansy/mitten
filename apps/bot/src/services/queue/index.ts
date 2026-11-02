@@ -160,7 +160,10 @@ export class QueueService {
     const { deliveryId } = delivery
     logger.info("Processing webhook delivery", { provider, deliveryId, eventCount: delivery.events.length })
     try {
-      await processDelivery(provider, delivery, { enqueueNotice: this.enqueueNotice.bind(this) })
+      await processDelivery(provider, delivery, {
+        enqueueNotice: this.enqueueNotice.bind(this),
+        ...(adapter.confirmEvent && { confirmEvent: adapter.confirmEvent }),
+      })
     } catch (error) {
       logger.error("Webhook delivery could not be processed", { error, provider, deliveryId })
       throw error

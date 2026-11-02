@@ -19,6 +19,15 @@ A group webhook covers every project in the group and its subgroups. In the grou
 mitten checks the `X-Gitlab-Token` header against `GITLAB_WEBHOOK_SECRET` and answers 401 when it
 does not match.
 
+GitLab sends the secret itself, not a signature, and one secret covers every project, so whoever
+holds it could send mitten a made-up event. Before an event on a tracked MR posts, mitten reads its
+facts back with the access token (below), and takes every link and person from GitLab's answer: a
+comment's author, text and link come from GitLab's copy of the note, a merge, close or reopen must
+be in the MR's state history, a pushed commit must be on the MR, and an approval must be on the
+approver list or in the MR's activity. An event GitLab contradicts is dropped. Who pushed is the
+one fact no API confirms. Keep the secret to the people who add the webhook, and rotate it if it
+leaks.
+
 > **Group webhooks need GitLab Premium or Ultimate.** On the Free tier, add the same webhook (same
 > URL, same secret, same two triggers) to each project instead, under the project's
 > **Settings → Webhooks**.
@@ -37,7 +46,8 @@ or reopen still posts.
 ## 2. The access token
 
 mitten uses one token, sent as `PRIVATE-TOKEN`, to read
-`/api/v4/projects/{path}/merge_requests/{iid}` when someone starts tracking an MR.
+`/api/v4/projects/{path}/merge_requests/{iid}` when someone starts tracking an MR, and that MR, its
+notes, commits, approvals and state events to confirm each webhook event on a tracked MR.
 
 - **Group access token** (Premium or Ultimate on gitlab.com; every tier on self-managed): in the
   group, **Settings → Access tokens → Add new token**. Role **Reporter**, scope **`read_api`**.
@@ -48,7 +58,8 @@ Put the token in `GITLAB_TOKEN`. `GITLAB_TOKEN` and `GITLAB_WEBHOOK_SECRET` toge
 Set both or neither; one without the other stops boot.
 
 Access tokens expire. When this one does, tracking still works, but the confirmation can no longer
-show the MR's title. Rotate it before the expiry date.
+show the MR's title, and events post without being checked against GitLab (the bot logs a warning
+for each). The same goes for a project the token cannot see. Rotate it before the expiry date.
 
 ## 3. Optional: account linking
 

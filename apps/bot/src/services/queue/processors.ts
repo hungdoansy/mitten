@@ -19,7 +19,11 @@ const CLOSE_DELAY_MS = 3000
 export async function processDelivery(
   provider: ProviderKind,
   delivery: ParsedDelivery,
-  deps: { enqueueNotice: (job: OutboxJob, extraDelayMs?: number) => Promise<void> }
+  deps: {
+    enqueueNotice: (job: OutboxJob, extraDelayMs?: number) => Promise<void>
+    /** The adapter's `confirmEvent`, when it has one. */
+    confirmEvent?: (event: PrEvent) => Promise<PrEvent | null>
+  }
 ): Promise<void> {
   const { deliveryId } = delivery
   if (delivery.events.length === 0) {
@@ -64,12 +68,15 @@ export async function processDelivery(
     return cacheService.joinThread(trackedPR.channelId, trackedPR.messageTs, participant)
   }
 
-  for (const event of delivery.events) {
-    const trackedPRs = await cacheService.getTrackedPRs(event.ref)
+  for (const parsed of delivery.events) {
+    const trackedPRs = await cacheService.getTrackedPRs(parsed.ref)
     if (trackedPRs.length === 0) {
-      logger.info(`No tracked PRs found for PR: ${event.ref.url}`)
+      logger.info(`No tracked PRs found for PR: ${parsed.ref.url}`)
       continue
     }
+    // Only a tracked PR's events are read back from the host: the rest post nothing anyway.
+    const event = deps.confirmEvent ? await deps.confirmEvent(parsed) : parsed
+    if (!event) continue
 
     logger.info(`Found ${trackedPRs.length} tracked PR entries for ${event.ref.url}`, {
       trackedPRs: trackedPRs.map((pr) => ({

@@ -59,6 +59,23 @@ describe("processDelivery: the git stage queues neutral notices", () => {
     joinThread.mockReset().mockResolvedValue(false)
   })
 
+  it("posts the event as the adapter confirms it, and drops one it refutes", async () => {
+    const confirmed = { ...comment, actor: actor("mallory", "66") }
+    await processDelivery("gitlab", delivery(comment), { enqueueNotice, confirmEvent: async () => confirmed })
+    expect(eventNotice().event).toEqual(confirmed)
+
+    enqueueNotice.mockClear()
+    await processDelivery("gitlab", delivery(comment), { enqueueNotice, confirmEvent: async () => null })
+    expect(enqueueNotice).not.toHaveBeenCalled()
+  })
+
+  it("asks the adapter to confirm only events on a tracked PR", async () => {
+    getTrackedPRs.mockResolvedValue([])
+    const confirmEvent = jest.fn()
+    await processDelivery("gitlab", delivery(comment), { enqueueNotice, confirmEvent })
+    expect(confirmEvent).not.toHaveBeenCalled()
+  })
+
   it("queues no Slack layout: the event itself travels, for the outbox to render", async () => {
     await processDelivery("github", delivery(comment), deps)
     expect(eventNotice()).toEqual({ kind: "event", event: comment, mentions: { actor: "<@U1>" }, sharedThread: false })

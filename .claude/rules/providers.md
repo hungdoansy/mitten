@@ -26,6 +26,10 @@ reaches them through `providers/registry.ts`.
   and turns anything unhandled into `events: []`. `parseHeaders` lists every header
   `parseWebhook` reads; only those are enqueued, so a secret-bearing header never reaches Redis. `getPr` answers `null` for 404/403 and throws
   only on transport errors.
+- **`confirmEvent` (optional)** reads a parsed event back from the host before it posts, for a
+  provider whose webhook secret is shared too widely to trust a payload alone (GitLab: one secret,
+  sent verbatim, for every project). `processDelivery` calls it only for events on a tracked PR;
+  it returns the event with the host's facts, or null to drop it.
 
 ## Fixtures come from the provider's docs
 

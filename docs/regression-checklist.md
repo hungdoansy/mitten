@@ -25,6 +25,8 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 
 ## What gets posted
 
+- [ ] GitLab: replay a captured Note Hook delivery with its body edited (curl with the real secret) → GitLab's own copy of the note posts, not the edited body.
+- [ ] GitLab: close an MR and reopen it within seconds → both "closed" and "reopened" post.
 - [ ] Push commits → who pushed.
 - [ ] Approve → ✅ approved; request changes → ✏️; review with only comments → 💬, review text in a gray box.
 - [ ] GitLab: revoke an approval → removed approval.

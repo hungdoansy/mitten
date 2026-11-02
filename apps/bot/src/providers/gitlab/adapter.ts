@@ -1,6 +1,7 @@
 import { config } from "@/config"
 import type { GitlabProviderConfig } from "@/config/providers"
 import { getMergeRequest } from "@/providers/gitlab/api"
+import { confirmGitlabEvent } from "@/providers/gitlab/confirm"
 import { createGitlabOAuth } from "@/providers/gitlab/oauth"
 import { matchGitlabMrUrls } from "@/providers/gitlab/urls"
 import { parseGitlabWebhook, verifyGitlabToken } from "@/providers/gitlab/webhook"
@@ -18,6 +19,7 @@ export function createGitlabAdapter(cfg: GitlabProviderConfig): ProviderAdapter 
     parseHeaders: ["x-gitlab-event", "x-gitlab-event-uuid"],
     parseWebhook: (req) => parseGitlabWebhook(req, host),
     getPr: (ref) => getMergeRequest(api, ref),
+    confirmEvent: (event) => confirmGitlabEvent(api, event),
     ...(cfg.oauth
       ? {
           oauth: createGitlabOAuth({

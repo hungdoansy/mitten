@@ -97,6 +97,12 @@ export interface ProviderAdapter {
   parseWebhook(req: RawRequest): ParsedDelivery
   /** null on 404 or no access; throws only on transport errors. */
   getPr(ref: PrRef): Promise<PrSnapshot | null>
+  /**
+   * Reads a parsed event's facts back from the host before it posts, for a provider whose webhook
+   * secret is shared too widely to trust a payload alone. The event as confirmed (its actor and
+   * body may be replaced by the host's), or null to drop it. Absent: events post as parsed.
+   */
+  confirmEvent?(event: PrEvent): Promise<PrEvent | null>
   /** Absent when this provider's OAuth env is unset. */
   readonly oauth?: {
     authorizeUrl(state: string): string
