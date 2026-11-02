@@ -43,8 +43,11 @@ import { handleReviewMessage } from "@/services/slack/handlers/pr-tracking"
 const postMessage = jest.fn()
 const mockClient = {
   chat: { postMessage, postEphemeral: jest.fn(), delete: jest.fn() },
-  conversations: { info: jest.fn().mockResolvedValue({ channel: { name: "eng" } }) },
+  conversations: { info: jest.fn() },
+  users: { info: jest.fn() },
 } as unknown as WebClient
+const channelInfo = mockClient.conversations.info as jest.Mock
+const usersInfo = mockClient.users.info as jest.Mock
 
 const message = (text: string) => ({ text, channel: "C1", user: "U1", ts: "100.1" })
 const ack = () => {
@@ -61,6 +64,51 @@ beforeEach(() => {
   mockEnqueueNotice.mockReset().mockResolvedValue(undefined)
   mockGetPr.mockReset().mockResolvedValue(null)
   postMessage.mockReset().mockResolvedValue({ ok: true, ts: "200.2", message: { thread_ts: "100.1" } })
+  channelInfo.mockReset().mockResolvedValue({ channel: { name: "eng" } })
+  usersInfo.mockReset().mockResolvedValue({ user: { id: "U1" } })
+  ;(mockClient.chat.postEphemeral as jest.Mock).mockClear()
+})
+
+describe("handleReviewMessage: who may track", () => {
+  const refused = (text: RegExp) => {
+    expect(mockPrisma.pRTracking.upsert).not.toHaveBeenCalled()
+    expect(mockEnqueueNotice).not.toHaveBeenCalled()
+    expect(mockClient.chat.postEphemeral).toHaveBeenCalledWith(
+      expect.objectContaining({ channel: "C1", user: "U1", text: expect.stringMatching(text) })
+    )
+  }
+
+  it("refuses a guest, single- or multi-channel", async () => {
+    for (const guest of [{ is_restricted: true }, { is_ultra_restricted: true }]) {
+      usersInfo.mockResolvedValue({ user: { id: "U1", ...guest } })
+      await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+      refused(/guest/)
+    }
+  })
+
+  it("refuses in a channel shared with another organization", async () => {
+    channelInfo.mockResolvedValue({ channel: { name: "eng", is_ext_shared: true } })
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    refused(/other organizations/)
+  })
+
+  it("fails closed when Slack cannot say who asked", async () => {
+    usersInfo.mockRejectedValue(new Error("ratelimited"))
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    refused(/try again/)
+  })
+
+  it("checks whoever used the shortcut, not the message's author", async () => {
+    usersInfo.mockImplementation(async ({ user }: { user: string }) => ({
+      user: { id: user, is_restricted: user === "U_GUEST" },
+    }))
+    await handleReviewMessage(
+      { ...message("review https://github.com/acme/api/pull/12"), requester: "U_GUEST" },
+      mockClient
+    )
+    expect(usersInfo).toHaveBeenCalledWith({ user: "U_GUEST" })
+    expect(mockPrisma.pRTracking.upsert).not.toHaveBeenCalled()
+  })
 })
 
 describe("handleReviewMessage", () => {

@@ -47,6 +47,22 @@ Check it is up:
 curl -fsS localhost:7060/health
 ```
 
+## Who sees what
+
+mitten reads every PR with its own GitHub App or GitLab token. Once a PR is tracked, its title,
+pushes, comments and reviews are posted to the channel, and **everyone who can read the channel
+sees them, whether or not they can open the repository.** Install the App only on repositories the
+workspace's members may read, or accept that tracking a private PR shares it with the channel.
+
+Full members of the workspace are trusted with that, as they are with anything else posted there.
+Two cases are refused, with a private note saying why:
+
+- **Guests** (single- and multi-channel) cannot start tracking.
+- **Channels shared with another organization** (Slack Connect) cannot track at all.
+
+The check runs when tracking starts. A channel shared externally later keeps its existing
+trackings; untrack them there (`@mitten untrack`, or **Stop** in the console).
+
 ## TLS
 
 Slack, GitHub and GitLab only call HTTPS URLs, so mitten sits behind a reverse proxy that

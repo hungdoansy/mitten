@@ -18,6 +18,8 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] Track, untrack, then track the same message again → a second **✅ Now tracking**, not silence.
 - [ ] **⋯ More actions → Track PRs** on a thread reply with a link → tracked.
 - [ ] Link to a repo the App cannot see → tracked, confirmation says it **can't read** the PR.
+- [ ] A guest posts "review <link>" (or reacts, or uses the shortcut) → nothing tracked; private note says guests cannot track.
+- [ ] "review <link>" in a Slack Connect channel → nothing tracked; private note names shared channels.
 - [ ] Link on a host this deployment has no provider for → private **isn't set up** note, no thread reply.
 - [ ] First PR from a provider you have not linked → one suggestion to link; not on the next.
 

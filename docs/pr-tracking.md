@@ -29,6 +29,11 @@ GitLab token cannot see that repository; ask whoever runs mitten. If mitten inst
 private note that it **isn't set up** for a host, that provider is not configured on this
 deployment; a message whose only links are on such hosts gets no confirmation.
 
+Guest accounts cannot start tracking, and nobody can in a channel shared with another
+organization: mitten posts what its own token can read, which would show private PRs to people
+outside the team. mitten sends a private note saying so. See
+[who sees what](deployment.md#who-sees-what).
+
 ## What gets posted
 
 | On the PR | In the thread |

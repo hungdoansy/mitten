@@ -1,5 +1,5 @@
 import type { App } from "@slack/bolt"
-import type { WebClient } from "@slack/web-api"
+import type { ConversationsInfoResponse, WebClient } from "@slack/web-api"
 
 import { SHORTCUTS } from "@/constants"
 import { prismaClient } from "@/database/prisma"
@@ -14,9 +14,12 @@ import { type PrRef, type PrSnapshot, providerColumn, refFromColumns, refKey } f
 import { nudgeUnlinkedPoster } from "@/services/slack/link-nudge"
 import { slackSender } from "@/services/slack/sender"
 import { unconfiguredHostHint } from "@/services/slack/tracking-ack"
+import { REFUSAL_TEXT, trackingRefusal } from "@/services/slack/tracking-policy"
 import { logger } from "@/utils/logger"
 import { asksForReview, isProcessableMessageSubtype, selectUntrackedRefs } from "@/utils/slack"
 import { findUnconfiguredPrHosts } from "@/utils/unconfigured-hosts"
+
+type Channel = NonNullable<ConversationsInfoResponse["channel"]>
 
 export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string) => Promise<boolean>): void {
   // Handle message shortcut for tracking PRs
@@ -58,6 +61,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
         text: messageText,
         channel: shortcut.channel.id,
         user: "user" in message ? message.user : shortcut.user.id,
+        requester: shortcut.user.id,
         ts: message.ts,
       }
 
@@ -430,23 +434,24 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
     matches: refs.map((ref) => ref.url),
   })
 
-  // Get channel info. Non-critical: channelName is cosmetic and nullable in DB,
-  // so on failure fall back to "Unknown" and continue with the primary tracking flow.
-  let channelName = "Unknown"
+  // The channel says whether it is shared with another organization; its name is only cosmetic.
+  let channel: Channel | undefined
   try {
-    const channelInfo = await client.conversations.info({
-      channel: message.channel,
-    })
-    channelName = channelInfo.channel?.name || "Unknown"
-    logger.info("[handleReviewMessage] resolved channel name", {
-      channelId: message.channel,
-      channelName,
-    })
+    channel = (await client.conversations.info({ channel: message.channel })).channel
   } catch (error) {
-    logger.error("[handleReviewMessage] conversations.info failed, continuing with Unknown", {
-      channelId: message.channel,
-      error,
-    })
+    logger.error("[handleReviewMessage] conversations.info failed", { channelId: message.channel, error })
+  }
+  const channelName = channel?.name || "Unknown"
+
+  // Whoever asked: the shortcut's user, the reactor, or the poster.
+  const requester: string | undefined = message.requester ?? message.user
+  const refusal = await trackingRefusal(client, channel, requester)
+  if (refusal) {
+    logger.info("[handleReviewMessage] refused", { channelId: message.channel, userId: requester, refusal })
+    if (requester) {
+      await slackSender.postEphemeral({ channel: message.channel, user: requester, text: REFUSAL_TEXT[refusal] })
+    }
+    return
   }
 
   logger.info("[handleReviewMessage] proceeding with binding", {

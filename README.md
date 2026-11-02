@@ -18,6 +18,10 @@ including GitHub Enterprise Server and self-managed GitLab.
 
 The full picture, with diagrams: [docs/architecture.html](docs/architecture.html).
 
+mitten reads PRs with its own GitHub App or GitLab token, so a tracked private PR is visible to
+everyone in the channel. Guests and channels shared with other organizations cannot start
+tracking; see [who sees what](docs/deployment.md#who-sees-what).
+
 ## Quickstart
 
 You need Docker, a host Slack and your git host can reach over HTTPS, and admin rights on the Slack

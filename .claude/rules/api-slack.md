@@ -60,6 +60,13 @@ The delay is `rateLimit.channelDelay` in `apps/bot/src/config/index.ts`.
 `SlackService.initialize()` calls `auth.test` and caches the bot's user id; `isMittenBot` matches a
 message's `bot_id` against the app id so mitten never tracks its own posts.
 
+## Who may track
+
+Every way into tracking goes through `handleReviewMessage`, which asks `trackingRefusal`
+(`services/slack/tracking-policy.ts`) first: guests and Slack Connect channels are refused, and a
+failed lookup refuses too. A new tracking entry point passes `requester` (who asked) when it differs
+from the message's author, and never creates a tracking around this check.
+
 ## Scopes
 
 `slack-app-manifest.yml` declares every scope, event and shortcut. `services/slack/__tests__/manifest.test.ts`
