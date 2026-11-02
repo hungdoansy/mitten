@@ -2,11 +2,18 @@ import crypto from "node:crypto"
 
 import { config } from "@/config"
 
+/** GCM's full tag. Pinned on both sides: without it, decryption accepts a tag as short as 4 bytes. */
+const AUTH_TAG_LENGTH = 16
+
+/**
+ * The AES key: SHA-256 of `ENCRYPTION_KEY`. A plain hash is enough because the env schema requires
+ * a long random key, so there is nothing to stretch, and every stored token stays readable.
+ */
+const cipherKey = () => crypto.createHash("sha256").update(config.app.encryptionKey).digest()
+
 export function encryptToken(token: string): string {
   const iv = crypto.randomBytes(16)
-  const cipherKey = crypto.createHash("sha256").update(config.app.encryptionKey).digest()
-
-  const cipher = crypto.createCipheriv("aes-256-gcm", cipherKey, iv)
+  const cipher = crypto.createCipheriv("aes-256-gcm", cipherKey(), iv, { authTagLength: AUTH_TAG_LENGTH })
   const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final()])
   const authTag = cipher.getAuthTag()
 
@@ -33,13 +40,12 @@ export function constantTimeEqual(a: string, b: string): boolean {
 
 export function decryptToken(encryptedToken: string): string {
   const raw = Buffer.from(encryptedToken, "base64")
+  if (raw.length < 16 + AUTH_TAG_LENGTH) throw new Error("Encrypted token is too short")
   const iv = raw.subarray(0, 16)
-  const authTag = raw.subarray(16, 32)
-  const ciphertext = raw.subarray(32)
+  const authTag = raw.subarray(16, 16 + AUTH_TAG_LENGTH)
+  const ciphertext = raw.subarray(16 + AUTH_TAG_LENGTH)
 
-  const cipherKey = crypto.createHash("sha256").update(config.app.encryptionKey).digest()
-
-  const decipher = crypto.createDecipheriv("aes-256-gcm", cipherKey, iv)
+  const decipher = crypto.createDecipheriv("aes-256-gcm", cipherKey(), iv, { authTagLength: AUTH_TAG_LENGTH })
   decipher.setAuthTag(authTag)
 
   const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()])

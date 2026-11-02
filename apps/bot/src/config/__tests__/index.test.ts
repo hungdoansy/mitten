@@ -35,11 +35,11 @@ describe("config secret validation", () => {
 
   it("reads the webhook secret and encryption key straight from the env", () => {
     process.env.GITHUB_WEBHOOK_SECRET = "hook-secret-from-env"
-    process.env.ENCRYPTION_KEY = "key-from-env"
+    process.env.ENCRYPTION_KEY = "key-from-env-0123456789abcdef0123"
 
     const { config } = loadConfig()
 
     expect(config.providers.github?.webhookSecret).toBe("hook-secret-from-env")
-    expect(config.app.encryptionKey).toBe("key-from-env")
+    expect(config.app.encryptionKey).toBe("key-from-env-0123456789abcdef0123")
   })
 })

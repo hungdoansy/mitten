@@ -71,7 +71,7 @@ malformed value.
 | `GITLAB_WEBHOOK_SECRET` | GitLab group | | Verifies GitLab webhooks (the secret token) |
 | `GITLAB_BASE_URL` | no | `https://gitlab.com` | A self-managed GitLab root; the API is `<root>/api/v4` |
 | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` | both or neither | | Turn on GitLab account linking; need the GitLab group and `ENCRYPTION_KEY` |
-| `ENCRYPTION_KEY` | with linking | | Encrypts linked accounts' tokens: `openssl rand -hex 32`. Changing it means everyone links again |
+| `ENCRYPTION_KEY` | with linking | | Encrypts linked accounts' tokens: `openssl rand -hex 32` (at least 32 characters; boot refuses a shorter one). Changing it means everyone links again |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | yes | | Postgres credentials; compose builds the database from them |
 | `DATABASE_URL` | yes | | Postgres URL for the bot and the `db:*` scripts on your machine; compose sets its own in-network one |
 | `REDIS_URL` | yes | | `redis://` or `rediss://`; compose sets its own in-network one |

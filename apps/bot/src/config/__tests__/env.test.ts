@@ -48,6 +48,11 @@ describe("readEnv", () => {
     ["LOG_LEVEL", "loud", "LOG_LEVEL must be one of error, warn, info, http, verbose, debug, silly"],
     ["BASE_URL", "ftp://example.com", "BASE_URL must be an http:// or https:// URL"],
     ["CONSOLE_API_SECRET", "too-short", "CONSOLE_API_SECRET must be at least 32 characters"],
+    [
+      "ENCRYPTION_KEY",
+      "hunter2",
+      "ENCRYPTION_KEY must be at least 32 characters; generate one with `openssl rand -hex 32`",
+    ],
   ])("refuses %s=%s", (name, value, message) => {
     expect(problems({ [name]: value })).toEqual([message])
   })

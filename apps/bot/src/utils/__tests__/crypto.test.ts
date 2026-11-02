@@ -1,3 +1,5 @@
+import crypto from "node:crypto"
+
 import { constantTimeEqual, decryptToken, encryptToken } from "@/utils/crypto"
 
 describe("crypto token encryption", () => {
@@ -15,6 +17,21 @@ describe("crypto token encryption", () => {
   it("produces a different ciphertext each call (random IV)", () => {
     const token = "same-input"
     expect(encryptToken(token)).not.toBe(encryptToken(token))
+  })
+
+  it("still reads a token encrypted before the tag length was pinned", () => {
+    // Written by the previous encryptToken (no authTagLength option) with jest.setup's key.
+    const key = crypto.createHash("sha256").update("test-encryption-key-32-bytes-long!!").digest()
+    const iv = crypto.randomBytes(16)
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv)
+    const body = Buffer.concat([cipher.update("gho_old", "utf8"), cipher.final()])
+    const legacy = Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64")
+    expect(decryptToken(legacy)).toBe("gho_old")
+  })
+
+  it("rejects a truncated token rather than checking a short tag", () => {
+    const raw = Buffer.from(encryptToken("sensitive"), "base64")
+    expect(() => decryptToken(raw.subarray(0, 20).toString("base64"))).toThrow()
   })
 
   it("rejects a tampered ciphertext (GCM auth tag mismatch)", () => {

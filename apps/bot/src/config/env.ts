@@ -13,6 +13,7 @@ type Env = Record<string, string | undefined>
 
 /** Shared with the console's session secret floor: an HS256 key shorter than its hash is guessable. */
 export const MIN_CONSOLE_API_SECRET_LENGTH = 32
+export const MIN_ENCRYPTION_KEY_LENGTH = 32
 
 const LOG_LEVELS = ["error", "warn", "info", "http", "verbose", "debug", "silly"] as const
 
@@ -44,8 +45,18 @@ const EnvSchema = z.object({
     .default("http://localhost:7060"),
   /** The release tag the image was built from (Dockerfile ARG); "dev" when run from source. */
   APP_VERSION: z.string().default("dev"),
-  /** Required only when account linking is on; `resolveProviders` checks that. */
-  ENCRYPTION_KEY: z.string().default(""),
+  /**
+   * Required only when account linking is on; `resolveProviders` checks that. Its SHA-256 is the
+   * AES key, which is sound only for a random key: a short or memorable one could be guessed
+   * offline from a database dump, so it must be as long as `openssl rand -hex 16` prints.
+   */
+  ENCRYPTION_KEY: z
+    .string()
+    .trim()
+    .refine((key) => key === "" || key.length >= MIN_ENCRYPTION_KEY_LENGTH, {
+      error: `must be at least ${MIN_ENCRYPTION_KEY_LENGTH} characters; generate one with \`openssl rand -hex 32\``,
+    })
+    .default(""),
 
   /** Empty means no console: `/admin` answers 404. */
   CONSOLE_API_SECRET: z
