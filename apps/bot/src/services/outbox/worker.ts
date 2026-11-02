@@ -1,6 +1,7 @@
 import type { ChatPostMessageArguments } from "@slack/web-api"
 
 import { cacheService } from "@/services/cache"
+import { isChannelOn, touchChannel } from "@/services/channels"
 import { type DeliveryRecord, recordDelivery } from "@/services/deliveries"
 import type { Notice, OutboxJob, PostNotice } from "@/services/outbox/types"
 import { pauseService } from "@/services/pause"
@@ -43,11 +44,21 @@ async function respectChannelRateLimit(channelId: string, key: string): Promise<
  * Send one outbox job: render its notice and post it, or set the root message's badge.
  *
  * Every channel post mitten makes comes through here, one at a time per channel, so posts keep
- * their order and the channel's pacing. While the bot is paused the job is dropped, never replayed.
+ * their order and the channel's pacing. While the bot is paused, or mitten is off in the channel,
+ * the job is dropped, never replayed.
  */
 export async function deliverNotice(job: OutboxJob): Promise<void> {
   if (await pauseService.isPaused()) {
     logger.info("Dropped a notice while paused", { channelId: job.channelId, noticeKind: job.notice.kind })
+    return
+  }
+  // An admin turned mitten off in this channel: dropped the same way, so turning it back on
+  // posts what happens next, not a backlog.
+  if (!(await isChannelOn(job.channelId))) {
+    logger.info("Dropped a notice for a channel mitten is off in", {
+      channelId: job.channelId,
+      noticeKind: job.notice.kind,
+    })
     return
   }
   if (job.notice.kind === "reaction") return setReaction(job, job.notice)
@@ -166,6 +177,7 @@ async function postNotice(job: OutboxJob, notice: PostNotice): Promise<void> {
       setStatus(job, { status: "DELIVERED", ...(response.ts && { slackMessageTs: response.ts }) }),
       record(job, { status: "DELIVERED", slackMessageTs: response.ts }),
     ])
+    await touchChannel(channelId)
     logger.info("Notice posted", {
       noticeKey: key,
       noticeKind: notice.kind,

@@ -14,6 +14,8 @@ jest.mock("@/services/linking", () => mockLinking)
 jest.mock("@/providers/registry", () => ({
   enabledAdapters: () => [{ kind: "github" }, { kind: "gitlab" }],
 }))
+const mockUntrackLimit = jest.fn()
+jest.mock("@/services/channels", () => ({ untrackLimit: (...a: unknown[]) => mockUntrackLimit(...a) }))
 jest.mock("@/utils/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }))
@@ -35,6 +37,7 @@ function inv(args: string[], extra: Partial<Invocation> = {}): Invocation {
 }
 
 beforeEach(() => {
+  mockUntrackLimit.mockReset().mockResolvedValue({})
   mockPrisma.pRTracking.findMany.mockReset().mockResolvedValue([])
   mockPrisma.pRTracking.count.mockReset().mockResolvedValue(0)
   mockPrisma.accountLink.findFirst.mockReset().mockResolvedValue(null)
@@ -101,6 +104,16 @@ describe("dispatch", () => {
     const reply = await dispatch(inv(["untrack"], { source: "mention", threadTs: "111.1" }), client)
     expect(reply.text).toBe("No PR is being tracked in this thread.")
     expect(client.chat.postMessage).not.toHaveBeenCalled()
+  })
+
+  it("only stops the caller's own PRs in a channel mitten is off in, and says why when there are none", async () => {
+    mockUntrackLimit.mockResolvedValueOnce({ createdBy: "U1" })
+    mockPrisma.pRTracking.findMany.mockResolvedValueOnce([])
+    const reply = await dispatch(inv(["untrack"], { source: "mention", threadTs: "111.1" }), client)
+    expect(mockPrisma.pRTracking.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ createdByUserId: "U1" }) })
+    )
+    expect(reply.text).toBe("mitten is off in this channel. You can only stop PRs you started.")
   })
 
   it("rejects linking a provider it does not know", async () => {

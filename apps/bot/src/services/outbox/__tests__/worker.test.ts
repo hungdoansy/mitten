@@ -28,6 +28,11 @@ jest.mock("@/services/deliveries", () => ({
 }))
 const mockIsPaused = jest.fn()
 jest.mock("@/services/pause", () => ({ pauseService: { isPaused: () => mockIsPaused() } }))
+const mockIsChannelOn = jest.fn()
+jest.mock("@/services/channels", () => ({
+  isChannelOn: (...args: unknown[]) => mockIsChannelOn(...args),
+  touchChannel: jest.fn(),
+}))
 jest.mock("@/utils/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }))
@@ -77,6 +82,7 @@ const slackError = (code: string) =>
 beforeEach(() => {
   jest.clearAllMocks()
   mockIsPaused.mockResolvedValue(false)
+  mockIsChannelOn.mockReset().mockResolvedValue(true)
   isDelivered.mockResolvedValue(false)
   acquireLock.mockResolvedValue("tok")
   checkRate.mockResolvedValue(true)
@@ -152,6 +158,18 @@ describe("deliverNotice: pause", () => {
     await deliverNotice(eventJob())
     await deliverNotice(job({ kind: "untracked", prs: [], actor: { slackUserId: "U9", source: "console" } }))
     await deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: "x" }))
+    expect(post).not.toHaveBeenCalled()
+    expect(mockSender.addReaction).not.toHaveBeenCalled()
+    expect(markDelivered).not.toHaveBeenCalled()
+  })
+})
+
+describe("deliverNotice: a channel mitten is off in", () => {
+  it("drops every kind, without posting or marking, so turning it back on replays nothing", async () => {
+    mockIsChannelOn.mockResolvedValue(false)
+    await deliverNotice(eventJob())
+    await deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: "x" }))
+    expect(mockIsChannelOn).toHaveBeenCalledWith("C1")
     expect(post).not.toHaveBeenCalled()
     expect(mockSender.addReaction).not.toHaveBeenCalled()
     expect(markDelivered).not.toHaveBeenCalled()

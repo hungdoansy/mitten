@@ -1,9 +1,17 @@
 import type { App } from "@slack/bolt"
 import type { ConversationsInfoResponse, WebClient } from "@slack/web-api"
 
-import { MAX_TRACKED_PER_MESSAGE, SHORTCUTS } from "@/constants"
+import { CHANNEL_OFF_UNTRACK_TEXT, MAX_TRACKED_PER_MESSAGE, SHORTCUTS } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { cacheService } from "@/services/cache"
+import {
+  factsOf,
+  isChannelOn,
+  noteChannelOff,
+  noticeChannelFacts,
+  touchChannel,
+  untrackLimit,
+} from "@/services/channels"
 import { enqueueNotice } from "@/services/outbox"
 import { trackedKey } from "@/services/outbox/keys"
 import { slackService } from "@/services/slack"
@@ -114,8 +122,9 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
       // Untrack keys off the message's own ts, matching how Track stores it —
       // so it works on the same surfaces Track does, thread replies included.
       // Rejecting thread replies here left trackings the UI could never remove.
+      const limit = await untrackLimit(shortcut.channel.id, shortcut.user.id)
       const count = await untrack(
-        { channelId: shortcut.channel.id, messageTs },
+        { channelId: shortcut.channel.id, messageTs, ...limit },
         { slackUserId: shortcut.user.id, source: "slack" }
       )
 
@@ -123,7 +132,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
         await slackSender.postEphemeral({
           channel: shortcut.channel.id,
           user: shortcut.user.id,
-          text: "❌ No active PR tracking found for this message.",
+          text: limit.createdBy ? CHANNEL_OFF_UNTRACK_TEXT : "❌ No active PR tracking found for this message.",
         })
       }
     } catch (error) {
@@ -443,6 +452,16 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
 
   // Whoever asked: the shortcut's user, the reactor, or the poster.
   const requester: string | undefined = message.requester ?? message.user
+
+  if (channel) await noticeChannelFacts(message.channel, factsOf(channel))
+  if (!(await isChannelOn(message.channel))) {
+    logger.info("[handleReviewMessage] refused: mitten is off in this channel", {
+      channelId: message.channel,
+      userId: requester,
+    })
+    if (requester) await noteChannelOff(message.channel, requester)
+    return
+  }
   const refusal = await trackingRefusal(client, channel, requester)
   if (refusal) {
     logger.info("[handleReviewMessage] refused", { channelId: message.channel, userId: requester, refusal })
@@ -497,6 +516,7 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
   // A new thread announces each person's first post in it; one tracked before joins were
   // recorded never gains a set, so it does not announce everyone already there.
   if (existingTrackings.length === 0) await cacheService.openThreadParticipants(message.channel, message.ts)
+  await touchChannel(message.channel)
 
   // Store PR tracking information WITH thread timestamp to avoid race conditions
   for (const ref of newRefs) {

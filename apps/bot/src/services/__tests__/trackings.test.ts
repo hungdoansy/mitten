@@ -5,7 +5,7 @@ jest.mock("@/utils/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }))
 
-import { onMessageDeleted, stopTrackingsInGoneThread } from "@/services/trackings"
+import { onMessageDeleted, stopTrackingsInGoneThread, trackingWhere } from "@/services/trackings"
 
 const tracking = {
   provider: "GITHUB",
@@ -57,5 +57,20 @@ describe("onMessageDeleted", () => {
     await onMessageDeleted("C1", "555.5")
     expect(mockPrisma.pRTracking.updateMany).not.toHaveBeenCalled()
     expect(mockPrisma.pRTracking.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("trackingWhere", () => {
+  it("narrows a thread untrack to what one person started, when asked to", () => {
+    expect(trackingWhere({ channelId: "C1", threadTs: "1.1", createdBy: "U1" })).toMatchObject({
+      createdByUserId: "U1",
+    })
+    expect(trackingWhere({ channelId: "C1", messageTs: "1.1", createdBy: "U1" })).toMatchObject({
+      createdByUserId: "U1",
+    })
+  })
+
+  it("covers everyone's trackings when not narrowed", () => {
+    expect(trackingWhere({ channelId: "C1", threadTs: "1.1" })).not.toHaveProperty("createdByUserId")
   })
 })

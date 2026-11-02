@@ -4,6 +4,7 @@ import type { WebClient } from "@slack/web-api"
 import { COMMANDS } from "@/constants"
 import { dispatch, parseInvocationText } from "@/services/slack/commands"
 import { registerAccountLinkHandlers } from "@/services/slack/handlers/account-link"
+import { registerChannelHandlers } from "@/services/slack/handlers/channels"
 import { registerMentionHandlers } from "@/services/slack/handlers/mentions"
 import { registerPrTrackingHandlers } from "@/services/slack/handlers/pr-tracking"
 import { pauseGate } from "@/services/slack/pause-gate"
@@ -32,6 +33,7 @@ export function registerEventHandlers(
   registerPrTrackingHandlers(app, isMittenBot)
   registerAccountLinkHandlers(app)
   registerMentionHandlers(app)
+  registerChannelHandlers(app)
 
   // `/mitten <verb>`. `@mitten <verb>` reaches the same dispatcher from
   // handlers/mentions.ts. `respond()` uses the response_url, so the reply works

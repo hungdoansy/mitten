@@ -57,6 +57,10 @@ settings:
     bot_events:
       - app_home_opened
       - app_mention
+      - channel_shared
+      - channel_unshared
+      - member_joined_channel
+      - member_left_channel
       - message.channels
       - message.groups
       - reaction_added

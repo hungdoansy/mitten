@@ -25,6 +25,8 @@ const METHOD_SCOPES: Record<string, string[]> = {
   "reactions.remove": ["reactions:write"],
   // The link flow reads the linking user's team; no email is read or stored.
   "users.info": ["users:read"],
+  // The boot sync lists the public and private channels mitten is in.
+  "users.conversations": ["channels:read", "groups:read"],
   "views.publish": [],
 }
 
@@ -35,6 +37,11 @@ const EVENT_SCOPES: Record<string, string[]> = {
   "message.channels": ["channels:history"],
   "message.groups": ["groups:history"],
   reaction_added: ["reactions:read"],
+  // Membership and Slack Connect sharing: public channels need channels:read, private ones groups:read.
+  member_joined_channel: ["channels:read", "groups:read"],
+  member_left_channel: ["channels:read", "groups:read"],
+  channel_shared: ["channels:read", "groups:read"],
+  channel_unshared: ["channels:read", "groups:read"],
 }
 
 /** The YAML list under `key:` — the manifest is flat enough that a parser is not worth a dependency. */

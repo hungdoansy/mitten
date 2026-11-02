@@ -24,6 +24,15 @@ jest.mock("@/services/outbox", () => ({ enqueueNotice: (...args: unknown[]) => m
 jest.mock("@/utils/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }))
+const mockChannelOn = jest.fn()
+const mockNoteChannelOff = jest.fn()
+jest.mock("@/services/channels", () => ({
+  ...jest.requireActual("@/services/channels"),
+  isChannelOn: (...a: unknown[]) => mockChannelOn(...a),
+  noteChannelOff: (...a: unknown[]) => mockNoteChannelOff(...a),
+  noticeChannelFacts: jest.fn(),
+  touchChannel: jest.fn(),
+}))
 const mockNudge = jest.fn()
 jest.mock("@/services/slack/link-nudge", () => ({ nudgeUnlinkedPoster: (...args: unknown[]) => mockNudge(...args) }))
 const mockGetPr = jest.fn()
@@ -56,6 +65,8 @@ const ack = () => {
 }
 
 beforeEach(() => {
+  mockChannelOn.mockReset().mockResolvedValue(true)
+  mockNoteChannelOff.mockReset()
   mockPrisma.pRTracking.findMany.mockReset().mockResolvedValue([])
   mockPrisma.pRTracking.upsert.mockReset().mockResolvedValue({})
   mockPrisma.accountLink.findFirst.mockReset().mockResolvedValue(null)
@@ -89,6 +100,14 @@ describe("handleReviewMessage: who may track", () => {
       expect.objectContaining({ channel: "C1", user: "U1", text: expect.stringMatching(text) })
     )
   }
+
+  it("tracks nothing in a channel mitten is off in, and leaves the once-only note to the channel service", async () => {
+    mockChannelOn.mockResolvedValue(false)
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/1"), mockClient)
+    expect(mockPrisma.pRTracking.upsert).not.toHaveBeenCalled()
+    expect(mockEnqueueNotice).not.toHaveBeenCalled()
+    expect(mockNoteChannelOff).toHaveBeenCalledWith("C1", "U1")
+  })
 
   it("refuses a guest, single- or multi-channel", async () => {
     for (const guest of [{ is_restricted: true }, { is_ultra_restricted: true }]) {

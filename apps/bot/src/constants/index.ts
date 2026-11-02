@@ -38,3 +38,21 @@ export const COLORS = {
 
 /** What a paused bot tells someone who asked it for something (`services/pause.ts`). */
 export const PAUSED_TEXT = "⏸️ mitten is paused by an admin, so it is not tracking or posting right now."
+
+/** What someone is told, once per channel, when they try to track in a channel mitten is off in. */
+export const CHANNEL_OFF_TEXT = "mitten is off in this channel. A mitten admin can turn it on."
+
+/** An untrack in a channel mitten is off in, where the person started none of the PRs. */
+export const CHANNEL_OFF_UNTRACK_TEXT = "mitten is off in this channel. You can only stop PRs you started."
+
+/** What the person who invited mitten is told when the channel starts off. */
+export const channelWaitingText = (channelName: string | null): string =>
+  `mitten is off in ${channelName ? `#${channelName}` : "this channel"} until a mitten admin turns it on. You'll be able to track PRs here then.`
+
+/** The Slack events that keep `slack_channels` current (`handlers/channels.ts`). The pause gate lets them through. */
+export const CHANNEL_EVENTS: ReadonlySet<string> = new Set([
+  "member_joined_channel",
+  "member_left_channel",
+  "channel_shared",
+  "channel_unshared",
+])

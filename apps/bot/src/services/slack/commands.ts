@@ -1,9 +1,10 @@
 import type { WebClient } from "@slack/web-api"
 
-import { COMMANDS } from "@/constants"
+import { CHANNEL_OFF_UNTRACK_TEXT, COMMANDS } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { enabledAdapters } from "@/providers/registry"
 import { parseProvider, providerName } from "@/providers/types"
+import { untrackLimit } from "@/services/channels"
 import { linkableProviders, linkedAccounts, startLink, unlink } from "@/services/linking"
 import { untrack } from "@/services/slack/untrack"
 import { logger } from "@/utils/logger"
@@ -94,10 +95,12 @@ async function runStatus(inv: Invocation, client: WebClient): Promise<CommandRep
 
 async function runUntrack(inv: Invocation): Promise<CommandReply> {
   if (!inv.threadTs) return { text: UNTRACK_OUTSIDE_THREAD }
+  const limit = await untrackLimit(inv.channelId, inv.slackUserId)
   const count = await untrack(
-    { channelId: inv.channelId, threadTs: inv.threadTs },
+    { channelId: inv.channelId, threadTs: inv.threadTs, ...limit },
     { slackUserId: inv.slackUserId, source: "slack" }
   )
+  if (count === 0 && limit.createdBy) return { text: CHANNEL_OFF_UNTRACK_TEXT }
   if (count === 0) return { text: "No PR is being tracked in this thread." }
   return { text: `Stopped tracking ${count} PR${count === 1 ? "" : "s"} in this thread.` }
 }

@@ -146,6 +146,15 @@ export class RedisService {
     })
   }
 
+  /** Deletes the keys; true when the command ran, false on an error. */
+  public del(...keys: string[]): Promise<boolean> {
+    if (keys.length === 0) return Promise.resolve(true)
+    return this.soft("DEL", keys[0], false, async (c) => {
+      await c.del(...keys)
+      return true
+    })
+  }
+
   public ping(): Promise<boolean> {
     return this.soft("PING", undefined, false, async (c) => (await c.ping()) === "PONG")
   }

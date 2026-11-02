@@ -10,20 +10,26 @@ import { logger } from "@/utils/logger"
  * message's own ts. `/mitten untrack` and `@mitten untrack` run inside a thread, so they match
  * every tracking whose root message *or* thread is that thread. The console names trackings by id.
  */
+/**
+ * Which trackings an untrack covers. `createdBy` narrows a Slack untrack to the trackings that
+ * person started: what someone may still stop where they may not track.
+ */
 export type UntrackScope =
-  | { channelId: string; messageTs: string }
-  | { channelId: string; threadTs: string }
+  | { channelId: string; messageTs: string; createdBy?: string }
+  | { channelId: string; threadTs: string; createdBy?: string }
   | { trackingIds: number[] }
 
 export function trackingWhere(scope: UntrackScope): Prisma.PRTrackingWhereInput {
   if ("trackingIds" in scope) return { id: { in: scope.trackingIds }, trackingStatus: "TRACKING" }
+  const createdBy = scope.createdBy ? { createdByUserId: scope.createdBy } : {}
   if ("messageTs" in scope) {
-    return { channelId: scope.channelId, messageTs: scope.messageTs, trackingStatus: "TRACKING" }
+    return { channelId: scope.channelId, messageTs: scope.messageTs, trackingStatus: "TRACKING", ...createdBy }
   }
   return {
     channelId: scope.channelId,
     trackingStatus: "TRACKING",
     OR: [{ messageTs: scope.threadTs }, { threadTs: scope.threadTs }],
+    ...createdBy,
   }
 }
 

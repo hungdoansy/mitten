@@ -51,6 +51,12 @@ describe("pauseGate", () => {
     expect((await run({ type: "event_callback", event: { type: "app_home_opened" } }, false)).next).toHaveBeenCalled()
   })
 
+  it("still records channels mitten joins, leaves or sees shared, so a pause loses none of them", async () => {
+    for (const type of ["member_joined_channel", "member_left_channel", "channel_shared", "channel_unshared"]) {
+      expect((await run({ type: "event_callback", event: { type } }, false)).next).toHaveBeenCalled()
+    }
+  })
+
   it("still lets App Home's buttons work", async () => {
     expect((await run({ type: "block_actions" })).next).toHaveBeenCalled()
   })

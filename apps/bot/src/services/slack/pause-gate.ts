@@ -1,6 +1,6 @@
 import type { AnyMiddlewareArgs, Middleware } from "@slack/bolt"
 
-import { PAUSED_TEXT } from "@/constants"
+import { CHANNEL_EVENTS, PAUSED_TEXT } from "@/constants"
 import { pauseService } from "@/services/pause"
 import { slackSender } from "@/services/slack/sender"
 import { logger } from "@/utils/logger"
@@ -18,7 +18,9 @@ type Body = {
  *
  * - Slash commands answer `PAUSED_TEXT` in the ack itself.
  * - Message shortcuts are acked and answered ephemerally in their channel.
- * - Events (pasted links, mentions, reactions, deletions) are dropped, except `app_home_opened`.
+ * - Events (pasted links, mentions, reactions, deletions) are dropped, except `app_home_opened`
+ *   and the channel bookkeeping in `CHANNEL_EVENTS`: those start no work, and a channel joined or
+ *   shared while paused must still be recorded.
  * - App Home and its buttons keep working: they concern a person's own accounts, not a channel,
  *   and the home tab is where the paused banner shows.
  */
@@ -27,7 +29,7 @@ export const pauseGate: Middleware<AnyMiddlewareArgs> = async (args) => {
 
   const body = args.body as Body
   if (body.type === "event_callback") {
-    if (body.event?.type === "app_home_opened") return args.next()
+    if (body.event?.type === "app_home_opened" || CHANNEL_EVENTS.has(body.event?.type ?? "")) return args.next()
     return
   }
 

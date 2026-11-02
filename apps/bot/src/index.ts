@@ -4,6 +4,7 @@ import express from "express"
 import { config } from "@/config"
 import { prismaService } from "@/database/prisma"
 import { registerRoutes } from "@/http/routes"
+import { syncChannels } from "@/services/channels"
 import { queueService } from "@/services/queue"
 import { redisService } from "@/services/redis"
 import { slackService } from "@/services/slack"
@@ -133,6 +134,12 @@ async function start(app: express.Express): Promise<void> {
 
   server = app.listen(port, () => {
     logger.info("HTTP server listening", { port })
+  })
+
+  // Records the channels mitten was in before channels were recorded, as on. Not awaited: a
+  // channel with no row already counts as on, so nothing waits for this.
+  syncChannels(slackService.getClient()).catch((error: unknown) => {
+    logger.error("Could not sync the channels mitten is in", { error })
   })
 }
 
