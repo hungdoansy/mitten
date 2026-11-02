@@ -41,17 +41,24 @@ services:
     restart: unless-stopped
 
   console:
-    <<: *mitten
     image: ghcr.io/hungdoansy/mitten-console:${MITTEN_VERSION:-latest}
     # build:
     #   context: .
     #   dockerfile: apps/console/Dockerfile
     profiles: ["console"]
-    # The console reaches neither Postgres nor Redis, only the bot's /admin API, by service name.
-    # .env's PORT is the bot's (7060); without this it overrides the image's 7061 and the
-    # console listens on a port compose does not publish.
+    # Not `<<: *mitten`: that would hand the console the whole .env, the bot token, the GitHub
+    # App key and ENCRYPTION_KEY among it. It gets only the variables it reads (compose fills
+    # them in from .env). It reaches neither Postgres nor Redis, only the bot's /admin API, by
+    # service name, and listens on the image's 7061, not the bot's PORT.
     environment:
+      APP_ENV: ${APP_ENV:-}
       BOT_URL: http://app:7060
+      CONSOLE_ADMIN_EMAILS: ${CONSOLE_ADMIN_EMAILS:-}
+      CONSOLE_API_SECRET: ${CONSOLE_API_SECRET:-}
+      CONSOLE_SESSION_SECRET: ${CONSOLE_SESSION_SECRET:-}
+      SLACK_CLIENT_ID: ${SLACK_CLIENT_ID:-}
+      SLACK_CLIENT_SECRET: ${SLACK_CLIENT_SECRET:-}
+      SLACK_TEAM_ID: ${SLACK_TEAM_ID:-}
       NODE_ENV: production
       PORT: "7061"
     ports:

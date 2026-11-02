@@ -49,6 +49,10 @@ Admins sign in with Slack. Only people in your workspace whose verified Slack em
    The bot reads `CONSOLE_API_SECRET` and `CONSOLE_ADMIN_EMAILS` too, and restarts to pick them up.
    Without the secret its `/admin` API answers 404 to everything, so a bot run without a console
    exposes nothing new. With `SLACK_TEAM_ID` or `CONSOLE_ADMIN_EMAILS` unset, nobody can sign in.
+
+   `docker-compose.yml` passes the console only these variables, not the whole `.env`: the bot's
+   token, the GitHub App key and `ENCRYPTION_KEY` stay with the bot. A new console variable needs a
+   line in the console service's `environment` too.
 3. Start it:
 
    ```bash
