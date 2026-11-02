@@ -15,7 +15,12 @@ jest.mock("@/providers/registry", () => ({
   enabledAdapters: () => [{ kind: "github" }, { kind: "gitlab" }],
 }))
 const mockUntrackLimit = jest.fn()
-jest.mock("@/services/channels", () => ({ untrackLimit: (...a: unknown[]) => mockUntrackLimit(...a) }))
+jest.mock("@/services/access", () => ({ untrackLimit: (...a: unknown[]) => mockUntrackLimit(...a) }))
+const mockNoteUser = jest.fn()
+jest.mock("@/services/slack-users", () => ({
+  noteUser: (...a: unknown[]) => mockNoteUser(...a),
+  recordActivity: jest.fn(),
+}))
 jest.mock("@/utils/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }))
@@ -107,13 +112,32 @@ describe("dispatch", () => {
   })
 
   it("only stops the caller's own PRs in a channel mitten is off in, and says why when there are none", async () => {
-    mockUntrackLimit.mockResolvedValueOnce({ createdBy: "U1" })
+    mockUntrackLimit.mockResolvedValueOnce({ createdBy: "U1", why: "channel_off" })
     mockPrisma.pRTracking.findMany.mockResolvedValueOnce([])
     const reply = await dispatch(inv(["untrack"], { source: "mention", threadTs: "111.1" }), client)
     expect(mockPrisma.pRTracking.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ createdByUserId: "U1" }) })
     )
     expect(reply.text).toBe("mitten is off in this channel. You can only stop PRs you started.")
+  })
+
+  it("tells someone tracking is off for why only their own PRs could be stopped", async () => {
+    mockUntrackLimit.mockResolvedValueOnce({ createdBy: "U1", why: "person_off" })
+    const reply = await dispatch(inv(["untrack"], { source: "mention", threadTs: "111.1" }), client)
+    expect(reply.text).toBe("Tracking is off for you. You can only stop PRs you started.")
+  })
+
+  it("records a command on the person's activity, but not untrack, which records what it stopped", async () => {
+    await dispatch(inv(["help"]), client)
+    expect(mockNoteUser).toHaveBeenCalledWith(
+      client,
+      expect.any(String),
+      "COMMAND",
+      expect.objectContaining({ detail: "help" })
+    )
+    mockNoteUser.mockClear()
+    await dispatch(inv(["untrack"], { source: "mention", threadTs: "111.1" }), client)
+    expect(mockNoteUser).not.toHaveBeenCalled()
   })
 
   it("rejects linking a provider it does not know", async () => {

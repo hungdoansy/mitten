@@ -1,8 +1,12 @@
-// app-home renders the dispatcher's help lines; the dispatcher imports Prisma,
-// the cache and the linking service. Stub them so the module loads without I/O.
+// app-home renders the dispatcher's help lines; the dispatcher imports Prisma, the cache, the
+// linking, access and untrack services (which opens Bull queues). Stub them so the module loads
+// without I/O, and Jest can exit when run on its own.
 jest.mock("@/database/prisma", () => ({ prismaClient: {} }))
 jest.mock("@/services/cache", () => ({ cacheService: {} }))
 jest.mock("@/services/linking", () => ({}))
+jest.mock("@/services/access", () => ({}))
+jest.mock("@/services/slack-users", () => ({}))
+jest.mock("@/services/slack/untrack", () => ({}))
 jest.mock("@/utils/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }))
@@ -87,5 +91,20 @@ describe("home tab composition", () => {
     const overview = textOf(getOverviewBlocks())
     expect(textOf(getHomeBlocks([githubUnlinked]))).toContain(overview.slice(1, -1))
     expect(textOf(getHomeBlocks([githubLinked]))).toContain(overview.slice(1, -1))
+  })
+})
+
+describe("getHomeBlocks: may this person track", () => {
+  const text = (blocks: unknown[]) => JSON.stringify(blocks)
+
+  it("says so either way", () => {
+    expect(text(getHomeBlocks([], false, true))).toContain("You can track PRs.")
+    expect(text(getHomeBlocks([], false, false))).toContain(
+      "Tracking is off for you. Ask a mitten admin to turn it on."
+    )
+  })
+
+  it("says nothing when Slack could not tell", () => {
+    expect(text(getHomeBlocks([], false, null))).not.toMatch(/track PRs\.|Tracking is off/)
   })
 })

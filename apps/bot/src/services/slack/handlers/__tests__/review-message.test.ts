@@ -33,6 +33,15 @@ jest.mock("@/services/channels", () => ({
   noticeChannelFacts: jest.fn(),
   touchChannel: jest.fn(),
 }))
+const mockPersonAccess = jest.fn()
+const mockRecordRefusal = jest.fn()
+jest.mock("@/services/access", () => ({
+  personAccess: (...a: unknown[]) => mockPersonAccess(...a),
+  recordRefusal: (...a: unknown[]) => mockRecordRefusal(...a),
+  untrackLimit: jest.fn(),
+}))
+const mockRecordActivity = jest.fn()
+jest.mock("@/services/slack-users", () => ({ recordActivity: (...a: unknown[]) => mockRecordActivity(...a) }))
 const mockNudge = jest.fn()
 jest.mock("@/services/slack/link-nudge", () => ({ nudgeUnlinkedPoster: (...args: unknown[]) => mockNudge(...args) }))
 const mockGetPr = jest.fn()
@@ -67,6 +76,9 @@ const ack = () => {
 beforeEach(() => {
   mockChannelOn.mockReset().mockResolvedValue(true)
   mockNoteChannelOff.mockReset()
+  mockPersonAccess.mockReset().mockResolvedValue({ ok: true })
+  mockRecordRefusal.mockReset()
+  mockRecordActivity.mockReset()
   mockPrisma.pRTracking.findMany.mockReset().mockResolvedValue([])
   mockPrisma.pRTracking.upsert.mockReset().mockResolvedValue({})
   mockPrisma.accountLink.findFirst.mockReset().mockResolvedValue(null)
@@ -109,36 +121,46 @@ describe("handleReviewMessage: who may track", () => {
     expect(mockNoteChannelOff).toHaveBeenCalledWith("C1", "U1")
   })
 
-  it("refuses a guest, single- or multi-channel", async () => {
-    for (const guest of [{ is_restricted: true }, { is_ultra_restricted: true }]) {
-      usersInfo.mockResolvedValue({ user: { id: "U1", ...guest } })
-      await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
-      refused(/guest/)
-    }
+  it("tracks nothing for a person tracking is off for, and leaves telling them to the refusal", async () => {
+    mockPersonAccess.mockResolvedValue({ ok: false, reason: "person_off" })
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(mockPrisma.pRTracking.upsert).not.toHaveBeenCalled()
+    expect(mockEnqueueNotice).not.toHaveBeenCalled()
+    expect(mockRecordRefusal).toHaveBeenCalledWith(mockClient, "C1", "U1", "person_off")
   })
 
-  it("refuses in a channel shared with another organization", async () => {
+  it("tracks in a shared channel an admin turned on: the channel switch decides, not the sharing", async () => {
     channelInfo.mockResolvedValue({ channel: { name: "eng", is_ext_shared: true } })
     await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
-    refused(/other organizations/)
+    expect(mockPrisma.pRTracking.upsert).toHaveBeenCalledTimes(1)
   })
 
   it("fails closed when Slack cannot say who asked", async () => {
-    usersInfo.mockRejectedValue(new Error("ratelimited"))
+    mockPersonAccess.mockResolvedValue({ ok: false, reason: "unknown" })
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    refused(/try again/)
+  })
+
+  it("fails closed when Slack cannot say what the channel is", async () => {
+    channelInfo.mockRejectedValue(new Error("ratelimited"))
     await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
     refused(/try again/)
   })
 
   it("checks whoever used the shortcut, not the message's author", async () => {
-    usersInfo.mockImplementation(async ({ user }: { user: string }) => ({
-      user: { id: user, is_restricted: user === "U_GUEST" },
-    }))
     await handleReviewMessage(
-      { ...message("review https://github.com/acme/api/pull/12"), requester: "U_GUEST" },
+      { ...message("review https://github.com/acme/api/pull/12"), requester: "U_SHORTCUT" },
       mockClient
     )
-    expect(usersInfo).toHaveBeenCalledWith({ user: "U_GUEST" })
-    expect(mockPrisma.pRTracking.upsert).not.toHaveBeenCalled()
+    expect(mockPersonAccess).toHaveBeenCalledWith(mockClient, "U_SHORTCUT")
+  })
+
+  it("records each PR tracked on the requester's activity", async () => {
+    await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
+    expect(mockRecordActivity).toHaveBeenCalledWith("U1", "TRACKED", {
+      channelId: "C1",
+      prUrl: "https://github.com/acme/api/pull/12",
+    })
   })
 })
 

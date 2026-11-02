@@ -9,7 +9,14 @@ jest.mock("@/utils/logger", () => ({ logger: { info: jest.fn(), warn: jest.fn(),
 import type { WebClient } from "@slack/web-api"
 
 import { redisService } from "@/services/redis"
-import { kindOf, pruneUserActivity, recordActivity, seeUser, touchUser } from "@/services/slack-users"
+import {
+  kindOf,
+  pruneUserActivity,
+  recordActivity,
+  seeUser,
+  setWorkspaceTeamId,
+  touchUser,
+} from "@/services/slack-users"
 
 const setnx = redisService.setnx as jest.Mock
 
@@ -56,7 +63,8 @@ describe("seeUser", () => {
         }),
       },
     } as unknown as WebClient
-    await seeUser(client, "U1", "T1")
+    setWorkspaceTeamId("T1")
+    await seeUser(client, "U1")
     expect(mockSlackUser.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         update: { teamId: "T1", name: "Ana Real", avatarUrl: "a.png", kind: "GUEST" },
@@ -66,7 +74,7 @@ describe("seeUser", () => {
 
   it("throws when Slack answers without a user, so the caller can refuse", async () => {
     const client = { users: { info: jest.fn().mockResolvedValue({}) } } as unknown as WebClient
-    await expect(seeUser(client, "U1", "T1")).rejects.toThrow()
+    await expect(seeUser(client, "U1")).rejects.toThrow()
   })
 })
 

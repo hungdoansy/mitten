@@ -1,4 +1,4 @@
-import { ACTIONS, PAUSED_TEXT } from "@/constants"
+import { ACTIONS, HOME_MAY_NOT_TRACK_TEXT, HOME_MAY_TRACK_TEXT, PAUSED_TEXT } from "@/constants"
 import { type ProviderKind, providerName } from "@/providers/types"
 import { helpLines } from "@/services/slack/commands"
 import { escapeMrkdwn } from "@/utils/slack"
@@ -71,10 +71,22 @@ export function getAccountBlocks(rows: AccountRow[]) {
   })
 }
 
-/** `paused`: an admin paused mitten from the console; the tab says so above everything else. */
-export function getHomeBlocks(rows: AccountRow[], paused = false) {
+/**
+ * `paused`: an admin paused mitten from the console; the tab says so above everything else.
+ * `mayTrack`: whether this person may track PRs, said in one line under it; null leaves the line
+ * out, when Slack could not say.
+ */
+export function getHomeBlocks(rows: AccountRow[], paused = false, mayTrack: boolean | null = null) {
   return [
     ...(paused ? [section(PAUSED_TEXT), { type: "divider" as const }] : []),
+    ...(mayTrack === null
+      ? []
+      : [
+          {
+            type: "context",
+            elements: [{ type: "mrkdwn", text: mayTrack ? HOME_MAY_TRACK_TEXT : HOME_MAY_NOT_TRACK_TEXT }],
+          },
+        ]),
     ...getOverviewBlocks(),
     section("*Your accounts*"),
     ...getAccountBlocks(rows),

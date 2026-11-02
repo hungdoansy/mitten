@@ -29,7 +29,6 @@ import {
   noticeChannelFacts,
   setChannelOn,
   syncChannels,
-  untrackLimit,
 } from "@/services/channels"
 import { redisService } from "@/services/redis"
 import { slackSender } from "@/services/slack/sender"
@@ -186,15 +185,6 @@ describe("noteChannelOff", () => {
   it("does nothing more when Slack refuses the note", async () => {
     postEphemeral.mockRejectedValue(new Error("channel_not_found"))
     await expect(noteChannelOff("C1", "U1")).resolves.toBeUndefined()
-  })
-})
-
-describe("untrackLimit", () => {
-  it("lets anyone stop everything while the channel is on, and only their own while it is off", async () => {
-    expect(await untrackLimit("C1", "U1")).toEqual({})
-    clearChannelCache()
-    mockSlackChannel.findUnique.mockResolvedValue({ enabled: false })
-    expect(await untrackLimit("C1", "U1")).toEqual({ createdBy: "U1" })
   })
 })
 

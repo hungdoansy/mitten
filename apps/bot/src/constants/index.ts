@@ -56,3 +56,17 @@ export const CHANNEL_EVENTS: ReadonlySet<string> = new Set([
   "channel_shared",
   "channel_unshared",
 ])
+
+/** What someone is told, once, when tracking is off for them. */
+export const PERSON_OFF_TEXT = "A mitten admin has turned off tracking for you."
+
+/** An untrack by someone tracking is off for, where they started none of the PRs. */
+export const PERSON_OFF_UNTRACK_TEXT = "Tracking is off for you. You can only stop PRs you started."
+
+/** When Slack cannot say who asked, or what the channel is: nothing is tracked. */
+export const ACCESS_UNKNOWN_TEXT =
+  "mitten could not check who may track PRs here. If mitten is not in this channel, invite it first; otherwise try again in a minute."
+
+/** The App Home line saying whether this person may track. */
+export const HOME_MAY_TRACK_TEXT = "You can track PRs."
+export const HOME_MAY_NOT_TRACK_TEXT = "Tracking is off for you. Ask a mitten admin to turn it on."

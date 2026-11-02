@@ -228,14 +228,6 @@ export async function noteChannelOff(channelId: string, slackUserId: string): Pr
   }
 }
 
-/**
- * What a Slack untrack by `slackUserId` may cover in `channelId`: everything while mitten is on
- * there, only the trackings they started while it is off. Untracking only ever stops posts.
- */
-export async function untrackLimit(channelId: string, slackUserId: string): Promise<{ createdBy?: string }> {
-  return (await isChannelOn(channelId)) ? {} : { createdBy: slackUserId }
-}
-
 /** Marks a channel active now, at most once a minute. Best effort; never throws. */
 export async function touchChannel(channelId: string, now = new Date()): Promise<void> {
   try {

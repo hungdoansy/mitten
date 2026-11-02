@@ -1,17 +1,18 @@
 import type { App } from "@slack/bolt"
 import type { ConversationsInfoResponse, WebClient } from "@slack/web-api"
 
-import { CHANNEL_OFF_UNTRACK_TEXT, MAX_TRACKED_PER_MESSAGE, SHORTCUTS } from "@/constants"
+import {
+  ACCESS_UNKNOWN_TEXT,
+  CHANNEL_OFF_UNTRACK_TEXT,
+  MAX_TRACKED_PER_MESSAGE,
+  PERSON_OFF_UNTRACK_TEXT,
+  SHORTCUTS,
+} from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { cacheService } from "@/services/cache"
-import {
-  factsOf,
-  isChannelOn,
-  noteChannelOff,
-  noticeChannelFacts,
-  touchChannel,
-  untrackLimit,
-} from "@/services/channels"
+import { personAccess, recordRefusal, untrackLimit } from "@/services/access"
+import { factsOf, isChannelOn, noteChannelOff, noticeChannelFacts, touchChannel } from "@/services/channels"
+import { recordActivity } from "@/services/slack-users"
 import { enqueueNotice } from "@/services/outbox"
 import { trackedKey } from "@/services/outbox/keys"
 import { slackService } from "@/services/slack"
@@ -22,7 +23,6 @@ import { type PrRef, type PrSnapshot, providerColumn, refFromColumns, refKey } f
 import { nudgeUnlinkedPoster } from "@/services/slack/link-nudge"
 import { slackSender } from "@/services/slack/sender"
 import { unconfiguredHostHint } from "@/services/slack/tracking-ack"
-import { REFUSAL_TEXT, trackingRefusal } from "@/services/slack/tracking-policy"
 import { logger } from "@/utils/logger"
 import { asksForReview, isProcessableMessageSubtype, selectUntrackedRefs } from "@/utils/slack"
 import { findUnconfiguredPrHosts } from "@/utils/unconfigured-hosts"
@@ -122,17 +122,24 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
       // Untrack keys off the message's own ts, matching how Track stores it —
       // so it works on the same surfaces Track does, thread replies included.
       // Rejecting thread replies here left trackings the UI could never remove.
-      const limit = await untrackLimit(shortcut.channel.id, shortcut.user.id)
+      const { why, ...limit } = await untrackLimit(slackService.getClient(), shortcut.channel.id, shortcut.user.id)
       const count = await untrack(
         { channelId: shortcut.channel.id, messageTs, ...limit },
         { slackUserId: shortcut.user.id, source: "slack" }
       )
 
       if (count === 0) {
-        await slackSender.postEphemeral({
-          channel: shortcut.channel.id,
-          user: shortcut.user.id,
-          text: limit.createdBy ? CHANNEL_OFF_UNTRACK_TEXT : "❌ No active PR tracking found for this message.",
+        const text =
+          why === "channel_off"
+            ? CHANNEL_OFF_UNTRACK_TEXT
+            : why === "person_off"
+              ? PERSON_OFF_UNTRACK_TEXT
+              : "❌ No active PR tracking found for this message."
+        await slackSender.postEphemeral({ channel: shortcut.channel.id, user: shortcut.user.id, text })
+      } else {
+        await recordActivity(shortcut.user.id, "UNTRACKED", {
+          channelId: shortcut.channel.id,
+          detail: `${count} PR${count === 1 ? "" : "s"}`,
         })
       }
     } catch (error) {
@@ -453,20 +460,40 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
   // Whoever asked: the shortcut's user, the reactor, or the poster.
   const requester: string | undefined = message.requester ?? message.user
 
-  if (channel) await noticeChannelFacts(message.channel, factsOf(channel))
+  // Slack must say what the channel is and who asked; when it cannot, nothing is tracked.
+  if (!channel || !requester) {
+    logger.info("[handleReviewMessage] refused: cannot tell the channel or who asked", {
+      channelId: message.channel,
+      userId: requester,
+    })
+    if (requester) {
+      await slackSender.postEphemeral({ channel: message.channel, user: requester, text: ACCESS_UNKNOWN_TEXT })
+    }
+    return
+  }
+
+  await noticeChannelFacts(message.channel, factsOf(channel))
   if (!(await isChannelOn(message.channel))) {
     logger.info("[handleReviewMessage] refused: mitten is off in this channel", {
       channelId: message.channel,
       userId: requester,
     })
-    if (requester) await noteChannelOff(message.channel, requester)
+    await noteChannelOff(message.channel, requester)
+    await recordRefusal(client, message.channel, requester, "channel_off")
     return
   }
-  const refusal = await trackingRefusal(client, channel, requester)
-  if (refusal) {
-    logger.info("[handleReviewMessage] refused", { channelId: message.channel, userId: requester, refusal })
-    if (requester) {
-      await slackSender.postEphemeral({ channel: message.channel, user: requester, text: REFUSAL_TEXT[refusal] })
+
+  const access = await personAccess(client, requester)
+  if (!access.ok) {
+    logger.info("[handleReviewMessage] refused", {
+      channelId: message.channel,
+      userId: requester,
+      refusal: access.reason,
+    })
+    if (access.reason === "person_off") {
+      await recordRefusal(client, message.channel, requester, "person_off")
+    } else {
+      await slackSender.postEphemeral({ channel: message.channel, user: requester, text: ACCESS_UNKNOWN_TEXT })
     }
     return
   }
@@ -488,7 +515,7 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
   const trackedKeys = new Set(existingTrackings.map((tracking) => refKey(refFromColumns(tracking))))
   const untracked = selectUntrackedRefs(refs, trackedKeys)
   const newRefs = untracked.slice(0, Math.max(0, MAX_TRACKED_PER_MESSAGE - existingTrackings.length))
-  if (newRefs.length < untracked.length && requester) {
+  if (newRefs.length < untracked.length) {
     await slackSender.postEphemeral({
       channel: message.channel,
       user: requester,
@@ -564,6 +591,10 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
     } catch (error) {
       logger.error("Error creating PR tracking", { error, prUrl: ref.url })
     }
+  }
+
+  for (const ref of newRefs) {
+    await recordActivity(requester, "TRACKED", { channelId: message.channel, prUrl: ref.url })
   }
 
   // "Now tracking" goes through the channel's outbox, after the trackings exist. If the thread

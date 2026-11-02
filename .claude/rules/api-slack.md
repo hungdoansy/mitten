@@ -62,10 +62,17 @@ message's `bot_id` against the app id so mitten never tracks its own posts.
 
 ## Who may track
 
-Every way into tracking goes through `handleReviewMessage`, which asks `trackingRefusal`
-(`services/slack/tracking-policy.ts`) first: guests and Slack Connect channels are refused, and a
-failed lookup refuses too. A new tracking entry point passes `requester` (who asked) when it differs
-from the message's author, and never creates a tracking around this check.
+Every way into tracking goes through `handleReviewMessage`, which checks, in order: Slack can say
+what the channel is and who asked (a failed lookup refuses); mitten is on in the channel
+(`isChannelOn`, `services/channels.ts`); the person may track (`personAccess`,
+`services/access.ts`: their own switch, else the console's default for members, guests or people
+from other organizations). A refusal goes through `recordRefusal` or `noteChannelOff`, which tell
+the person once. A new tracking entry point passes `requester` (who asked) when it differs from the
+message's author, and never creates a tracking around these checks.
+
+Every Slack untrack asks `untrackLimit` (`services/access.ts`): where the person may not track, it
+narrows the untrack to the trackings they started. The console's Stop is an admin action and is not
+narrowed.
 
 ## Scopes
 

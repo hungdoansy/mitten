@@ -5,6 +5,8 @@ import { adapterFor, enabledAdapters } from "@/providers/registry"
 import { type ProviderKind, providerColumn, providerKind, providerName } from "@/providers/types"
 import { redisService } from "@/services/redis"
 import type * as SlackModule from "@/services/slack"
+import { noteUser, recordActivity } from "@/services/slack-users"
+import { slackSender } from "@/services/slack/sender"
 import { decryptToken, encryptToken } from "@/utils/crypto"
 import { logger } from "@/utils/logger"
 
@@ -173,6 +175,7 @@ export async function confirmLink(
   }
 
   logger.info("Account linked", { slackUserId, provider: kind, providerUsername: pending.username })
+  await noteUser(slackSender.getClient(), slackUserId, "LINKED", { detail: kind })
   return { slackUserId, username: pending.username }
 }
 
@@ -211,6 +214,7 @@ export async function unlink(kind: ProviderKind, slackUserId: string): Promise<U
 
     await prismaClient.accountLink.delete({ where })
     logger.info("Account unlinked", { slackUserId, provider: kind, providerUsername: link.username })
+    await recordActivity(slackUserId, "UNLINKED", { detail: kind })
     return "revoked"
   } catch (error) {
     // A double click deletes the row first; the second delete then finds nothing to remove.

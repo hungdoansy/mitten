@@ -1,10 +1,11 @@
 import type { WebClient } from "@slack/web-api"
 
-import { CHANNEL_OFF_UNTRACK_TEXT, COMMANDS } from "@/constants"
+import { CHANNEL_OFF_UNTRACK_TEXT, COMMANDS, PERSON_OFF_UNTRACK_TEXT } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { enabledAdapters } from "@/providers/registry"
 import { parseProvider, providerName } from "@/providers/types"
-import { untrackLimit } from "@/services/channels"
+import { untrackLimit } from "@/services/access"
+import { noteUser, recordActivity } from "@/services/slack-users"
 import { linkableProviders, linkedAccounts, startLink, unlink } from "@/services/linking"
 import { untrack } from "@/services/slack/untrack"
 import { logger } from "@/utils/logger"
@@ -33,6 +34,8 @@ type Verb = {
   summary: string
   run: (inv: Invocation, client: WebClient) => Promise<CommandReply>
 }
+
+const prCount = (count: number) => `${count} PR${count === 1 ? "" : "s"}`
 
 const UNTRACK_OUTSIDE_THREAD =
   "Run `untrack` inside the thread of a tracked PR. `@mitten untrack` there stops tracking every PR in that thread. You can also use the *Untrack PRs* message shortcut on the message itself."
@@ -93,16 +96,17 @@ async function runStatus(inv: Invocation, client: WebClient): Promise<CommandRep
   }
 }
 
-async function runUntrack(inv: Invocation): Promise<CommandReply> {
+async function runUntrack(inv: Invocation, client: WebClient): Promise<CommandReply> {
   if (!inv.threadTs) return { text: UNTRACK_OUTSIDE_THREAD }
-  const limit = await untrackLimit(inv.channelId, inv.slackUserId)
+  const { why, ...limit } = await untrackLimit(client, inv.channelId, inv.slackUserId)
   const count = await untrack(
     { channelId: inv.channelId, threadTs: inv.threadTs, ...limit },
     { slackUserId: inv.slackUserId, source: "slack" }
   )
-  if (count === 0 && limit.createdBy) return { text: CHANNEL_OFF_UNTRACK_TEXT }
+  if (count === 0 && why) return { text: why === "channel_off" ? CHANNEL_OFF_UNTRACK_TEXT : PERSON_OFF_UNTRACK_TEXT }
   if (count === 0) return { text: "No PR is being tracked in this thread." }
-  return { text: `Stopped tracking ${count} PR${count === 1 ? "" : "s"} in this thread.` }
+  await recordActivity(inv.slackUserId, "UNTRACKED", { channelId: inv.channelId, detail: prCount(count) })
+  return { text: `Stopped tracking ${prCount(count)} in this thread.` }
 }
 
 async function runLink(inv: Invocation): Promise<CommandReply> {
@@ -173,6 +177,10 @@ export function parseInvocationText(text: string, botUserId?: string | null): st
 export async function dispatch(inv: Invocation, client: WebClient): Promise<CommandReply> {
   const name = inv.args[0]?.toLowerCase()
   const verb = VERBS.find((v) => v.name === name)
+  // Untrack records what it stopped instead; the rest show on the person's console page as run.
+  if (verb?.name !== "untrack") {
+    void noteUser(client, inv.slackUserId, "COMMAND", { channelId: inv.channelId, detail: verb?.name ?? "help" })
+  }
   if (!verb) return { text: helpText() }
   return verb.run(inv, client)
 }

@@ -6,6 +6,7 @@ import { logger } from "@/utils/logger"
 
 import { ACTIONS } from "@/constants"
 import { type ProviderKind, providerName } from "@/providers/types"
+import { setWorkspaceTeamId } from "@/services/slack-users"
 import { publishHome } from "@/services/slack/home"
 import { SLACK_RETRY_CONFIG, slackSender } from "@/services/slack/sender"
 import { noun } from "@/utils/formatters"
@@ -91,6 +92,7 @@ export class SlackService {
         }
         if (authResult.team_id) {
           this.workspaceTeamId = authResult.team_id
+          setWorkspaceTeamId(authResult.team_id)
         }
         if (authResult.bot_id) {
           const botInfo = await this.client.bots.info({ bot: authResult.bot_id })

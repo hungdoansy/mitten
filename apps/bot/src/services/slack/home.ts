@@ -1,4 +1,5 @@
 import { enabledAdapters } from "@/providers/registry"
+import { peekMayTrack } from "@/services/access"
 import { linkableProviders, linkedAccounts } from "@/services/linking"
 import { pauseService } from "@/services/pause"
 import { type AccountRow, getHomeBlocks } from "@/services/slack/app-home"
@@ -20,8 +21,10 @@ export async function accountRowsFor(slackUserId: string): Promise<AccountRow[]>
 
 /** Render and publish a user's home tab. Throws on a Slack or database failure. */
 export async function publishHome(slackUserId: string): Promise<void> {
-  await slackSender.publishHome(slackUserId, {
-    type: "home",
-    blocks: getHomeBlocks(await accountRowsFor(slackUserId), await pauseService.isPaused()),
-  })
+  const [rows, paused, mayTrack] = await Promise.all([
+    accountRowsFor(slackUserId),
+    pauseService.isPaused(),
+    peekMayTrack(slackSender.getClient(), slackUserId),
+  ])
+  await slackSender.publishHome(slackUserId, { type: "home", blocks: getHomeBlocks(rows, paused, mayTrack) })
 }
