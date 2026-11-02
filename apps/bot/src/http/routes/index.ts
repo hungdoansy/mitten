@@ -1,6 +1,7 @@
 import express from "express"
 
 import { adminRouter } from "@/http/admin"
+import { requireBodyUnder } from "@/http/body-limit"
 import {
   handleDatabaseHealthCheck,
   handleHealthCheck,
@@ -11,6 +12,8 @@ import { handleOAuthCallback } from "@/http/routes/oauth"
 import { handleProviderWebhook } from "@/http/routes/webhooks"
 import { slackService } from "@/services/slack"
 import { logger } from "@/utils/logger"
+
+const SLACK_BODY_LIMIT_BYTES = 1024 * 1024
 
 /**
  * Mounts every route on `app`. Called BEFORE the global body parsers so Slack
@@ -32,13 +35,17 @@ export function registerRoutes(app: express.Application): void {
     next()
   })
 
-  // Slack events endpoint (handled by Slack Bolt) - BEFORE other middleware
+  // Slack events endpoint (handled by Slack Bolt) - BEFORE other middleware. Bolt reads the body
+  // with no size limit before it checks the signature; Slack's own payloads are far under 1 MB.
+  app.use("/slack", requireBodyUnder(SLACK_BODY_LIMIT_BYTES))
   app.use(slackService.getReceiver().router)
 
   // Provider webhooks need the raw body for signature checks, so they mount BEFORE JSON middleware.
-  // GitHub caps a payload at 25 MB; express.raw's 100 KB default would reject a comment on a PR
-  // with a long description, or any MR hook carrying a large one, as a 413.
-  const rawJson = express.raw({ type: "application/json", limit: "25mb" })
+  // express.raw's 100 KB default would reject a comment on a PR with a long description, or an MR
+  // hook carrying a large one (GitLab allows a million characters), as a 413. mitten subscribes to
+  // no push or release events, the payloads that approach GitHub's 25 MB cap, so 5 MB covers the
+  // rest while bounding what an unsigned request can make the bot buffer.
+  const rawJson = express.raw({ type: "application/json", limit: "5mb" })
   app.post("/webhooks/github", rawJson, handleProviderWebhook("github"))
   app.post("/webhooks/gitlab", rawJson, handleProviderWebhook("gitlab"))
 

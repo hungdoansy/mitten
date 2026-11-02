@@ -79,6 +79,12 @@ console.example.com {
 }
 ```
 
+Cap request bodies at the proxy too, so an unsigned request is turned away before it reaches the
+bot. mitten itself refuses Slack bodies over 1 MB and webhook bodies over 5 MB; in Caddy, add
+`request_body { max_size 5MB }` inside the `mitten.example.com` block (nginx: `client_max_body_size 5m;`).
+The proxy must pass Slack's `Content-Length` through: mitten answers 411 to a body forwarded chunked
+on `/slack` (nginx with `proxy_request_buffering off` does that), which breaks every Slack request.
+
 The public URL is what goes into `YOUR_HOST` in the Slack manifest, the webhook URLs and `BASE_URL`.
 
 ## Migrations
