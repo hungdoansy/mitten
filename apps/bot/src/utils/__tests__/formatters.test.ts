@@ -182,6 +182,11 @@ describe("formatBodyForSlack: GitHub markdown", () => {
     expect(md("> [!WARNING]\n> **careful**\n> - item")).toBe("> *Warning*\n> *careful*\n> • item")
   })
 
+  it("leaves an alert name it does not know as text, even one on Object's prototype", () => {
+    expect(md("> [!constructor]")).toBe("> [!constructor]")
+    expect(md("> [!toString]")).toBe("> [!toString]")
+  })
+
   it("draws a rule", () => {
     expect(md("a\n\n---\n\nb")).toBe("a\n\n──────────\n\nb")
   })

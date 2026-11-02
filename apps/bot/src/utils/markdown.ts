@@ -110,13 +110,14 @@ function inline(line: string, tags?: MentionTags): string {
   return out
 }
 
-const ALERTS: Record<string, string> = {
-  note: "Note",
-  tip: "Tip",
-  important: "Important",
-  warning: "Warning",
-  caution: "Caution",
-}
+/** A Map, not an object literal: `[!constructor]` must not find `Object.prototype.constructor`. */
+const ALERTS: ReadonlyMap<string, string> = new Map([
+  ["note", "Note"],
+  ["tip", "Tip"],
+  ["important", "Important"],
+  ["warning", "Warning"],
+  ["caution", "Caution"],
+])
 
 /** A line's block markup (headings, list items, rules, alert labels), then its inline markup. */
 function block(line: string, tags?: MentionTags): string {
@@ -134,7 +135,7 @@ function block(line: string, tags?: MentionTags): string {
     return `${"    ".repeat(depth)}${mark} ${inline(rest, tags)}`
   }
 
-  const alert = ALERTS[/^\[!(\w+)\]\s*$/.exec(line.trim())?.[1]?.toLowerCase() ?? ""]
+  const alert = ALERTS.get(/^\[!(\w+)\]\s*$/.exec(line.trim())?.[1]?.toLowerCase() ?? "")
   if (alert) return `*${alert}*`
 
   return inline(line, tags)
