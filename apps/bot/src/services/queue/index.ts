@@ -30,8 +30,6 @@ const CHANNEL_IN_BULL_KEY = new RegExp(`^bull:${CHANNEL_QUEUE_PREFIX}([^:]+):`)
 
 const DAILY_AT_2AM = "0 2 * * *"
 
-type JobCounts = { waiting: number; active: number; completed: number; failed: number } | { error: string }
-
 /** Attempts and exponential backoff from config, for queues whose jobs are worth retrying. */
 function retried(): Queue.JobOptions {
   return { attempts: config.queue.retryAttempts, backoff: { type: "exponential", delay: config.queue.retryDelay } }
@@ -41,21 +39,6 @@ function openQueue<T>(name: string, defaultJobOptions: Queue.JobOptions): Queue.
   const queue = new Queue<T>(name, config.redis.url, { defaultJobOptions })
   registerQueueEvents(queue, name)
   return queue
-}
-
-async function countJobs(label: string, queue: Queue.Queue): Promise<JobCounts> {
-  try {
-    const [waiting, active, completed, failed] = await Promise.all([
-      queue.getWaitingCount(),
-      queue.getActiveCount(),
-      queue.getCompletedCount(),
-      queue.getFailedCount(),
-    ])
-    return { waiting, active, completed, failed }
-  } catch (error) {
-    logger.error("Could not count a queue's jobs", { error, queueName: label })
-    return { error: error instanceof Error ? error.message : "Unknown error" }
-  }
 }
 
 export class QueueService {
@@ -209,17 +192,6 @@ export class QueueService {
 
   public async addCleanupJob(): Promise<void> {
     await this.cleanupQueue.add("cleanup", {}, { repeat: { cron: DAILY_AT_2AM } })
-  }
-
-  /** Job counts per queue, for `/health`; a queue that cannot be read reports its error instead. */
-  public async getQueueStats(): Promise<Record<string, JobCounts>> {
-    const labeled: [string, Queue.Queue][] = [
-      ["webhook", this.webhookQueue],
-      ["cleanup", this.cleanupQueue],
-      ...[...this.channelQueues].map(([channelId, queue]): [string, Queue.Queue] => [`channel:${channelId}`, queue]),
-    ]
-    const counted = await Promise.all(labeled.map(async ([label, queue]) => [label, await countJobs(label, queue)]))
-    return Object.fromEntries(counted)
   }
 
   /** Every channel outbox holds its own Redis connections, so shutdown closes those too. */

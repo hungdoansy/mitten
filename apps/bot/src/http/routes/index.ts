@@ -2,12 +2,7 @@ import express from "express"
 
 import { adminRouter } from "@/http/admin"
 import { requireBodyUnder } from "@/http/body-limit"
-import {
-  handleDatabaseHealthCheck,
-  handleHealthCheck,
-  handleQueueStats,
-  handleRedisHealthCheck,
-} from "@/http/routes/health"
+import { handleHealthCheck } from "@/http/routes/health"
 import { handleLinkConfirm, handleOAuthCallback } from "@/http/routes/oauth"
 import { handleProviderWebhook } from "@/http/routes/webhooks"
 import { slackService } from "@/services/slack"
@@ -50,9 +45,6 @@ export function registerRoutes(app: express.Application): void {
   app.post("/webhooks/gitlab", rawJson, handleProviderWebhook("gitlab"))
 
   app.get("/health", handleHealthCheck)
-  app.get("/health/database", handleDatabaseHealthCheck)
-  app.get("/health/redis", handleRedisHealthCheck)
-  app.get("/health/queues", handleQueueStats)
 
   // Account-linking OAuth callbacks: /auth/github/callback, /auth/gitlab/callback, then the
   // confirm page's form post.

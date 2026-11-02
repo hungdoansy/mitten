@@ -160,9 +160,10 @@ proxy at the service through Docker's network instead.
 
 | Endpoint | Answers |
 | --- | --- |
-| `GET /health` | 200 when Postgres and Redis both answer, else 503. Use this as the probe |
-| `GET /health/database`, `GET /health/redis` | One dependency each, 503 when down |
-| `GET /health/queues` | Job counts for the queues this replica runs |
+| `GET /health` | 200 when Postgres and Redis both answer, else 503, with each one's up or down. Use this as the probe |
+
+It is public, so it says nothing more. Queue counts, failed jobs and when each host last called are
+on the console's Health page, behind its sign-in.
 
 Logs go to stdout, as JSON when `NODE_ENV=production` (the image's default). `LOG_LEVEL=debug` adds
 every Prisma query, without parameters.
