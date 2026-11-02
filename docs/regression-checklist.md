@@ -56,7 +56,9 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 
 ## Linking
 
-- [ ] `/mitten link github` → link, approve → confirmation DM.
+- [ ] `/mitten link github` → link, approve → page names your Slack user → **Connect** → confirmation DM.
+- [ ] Open someone else's link URL and approve → page names *their* Slack user → **Cancel** → nothing linked.
+- [ ] Link a GitHub account another Slack user had linked → linked to you; gone from them.
 - [ ] After linking, your comment or review → posts under your Slack name and avatar.
 - [ ] After linking, your push → shows your Slack `@mention`.
 - [ ] Someone else reviews or comments on your PR → post adds `cc @you`.

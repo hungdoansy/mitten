@@ -103,7 +103,10 @@ team or group (`@org/team`). mitten matches the username you had when you linked
 on the host, link again. The author is not cc'd on a post whose text already tags them. Slack may
 not notify someone who is not in the channel.
 
-Run `/mitten link github` (or `gitlab`), follow the link, and approve. mitten DMs you to confirm.
+Run `/mitten link github` (or `gitlab`), follow the link, and approve. mitten then shows which Slack
+user the account will be linked to; check that it is you and press **Connect**, and mitten DMs you
+to confirm. If the page names someone else, press **Cancel**: whoever sent you that link would
+otherwise get your account. Linking an account that another Slack user had linked moves it to you.
 Linking reads your username and id; mitten never acts on GitHub or GitLab as you. The first time you
 share a PR from a provider you have not linked, mitten suggests it once.
 

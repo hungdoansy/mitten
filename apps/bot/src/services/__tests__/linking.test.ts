@@ -1,5 +1,12 @@
 const mockPrisma = {
-  accountLink: { upsert: jest.fn(), findUnique: jest.fn(), delete: jest.fn(), findMany: jest.fn() },
+  accountLink: {
+    upsert: jest.fn(),
+    findUnique: jest.fn(),
+    delete: jest.fn(),
+    findMany: jest.fn(),
+    deleteMany: jest.fn(),
+  },
+  $transaction: jest.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
 }
 jest.mock("@/database/prisma", () => ({ prismaClient: mockPrisma }))
 
@@ -23,7 +30,9 @@ jest.mock("@/providers/registry", () => ({
 }))
 
 import {
-  completeLink,
+  beginLink,
+  cancelLink,
+  confirmLink,
   consumeOAuthState,
   linkableProviders,
   linkedAccounts,
@@ -45,7 +54,8 @@ beforeEach(() => {
   for (const fn of Object.values(mockPrisma.accountLink)) fn.mockReset()
   mockRedis.set.mockReset().mockResolvedValue(true)
   mockRedis.getDelStrict.mockReset()
-  mockUsersInfo.mockReset().mockResolvedValue({ user: { team_id: "T1" } })
+  mockUsersInfo.mockReset().mockResolvedValue({ user: { team_id: "T1", real_name: "Ursula" } })
+  mockPrisma.accountLink.deleteMany.mockResolvedValue({ count: 0 })
 })
 
 describe("linkableProviders", () => {
@@ -109,25 +119,70 @@ describe("consumeOAuthState", () => {
   })
 })
 
-describe("completeLink", () => {
-  it("stores the identity under the provider and host, with the token encrypted", async () => {
+describe("beginLink, confirmLink, cancelLink", () => {
+  /** What beginLink put in Redis, served back once by getDelStrict. */
+  const begin = async () => {
     mockOAuth.exchange.mockResolvedValue({ providerUserId: "7", username: "octocat", accessToken: "gho_tok" })
+    const pending = await beginLink("github", "code-1", "U1")
+    const [key, value] = mockRedis.set.mock.calls[0]!
+    mockRedis.getDelStrict.mockImplementation(async (k) => (k === key ? value : null))
+    return pending
+  }
 
-    await expect(completeLink("github", "code-1", "U1")).resolves.toBe("octocat")
+  it("holds the identity unsaved, with the token encrypted, and names the Slack user", async () => {
+    const pending = await begin()
+    expect(pending).toEqual({
+      pendingId: expect.stringMatching(/^[0-9a-f]{64}$/),
+      username: "octocat",
+      slackUserId: "U1",
+      slackName: "Ursula",
+    })
+    expect(mockPrisma.accountLink.upsert).not.toHaveBeenCalled()
+    const [key, value, ttl] = mockRedis.set.mock.calls[0]!
+    expect(key).toBe(`link_pending:${pending.pendingId}`)
+    expect(value).not.toContain("gho_tok")
+    expect(ttl).toBe(600)
+  })
 
+  it("stores the link on confirm, under the provider and host", async () => {
+    const pending = await begin()
+    await expect(confirmLink("github", pending.pendingId)).resolves.toEqual({ slackUserId: "U1", username: "octocat" })
     const { where, create, update } = mockPrisma.accountLink.upsert.mock.calls[0][0]
     expect(where).toEqual(WHERE)
     expect(create).toEqual(
       expect.objectContaining({ slackTeamId: "T1", provider: "GITHUB", host: "github.com", username: "octocat" })
     )
-    expect(update.accessToken).not.toBe("gho_tok")
     expect(decryptToken(update.accessToken)).toBe("gho_tok")
   })
 
-  it("throws when the exchange fails, writing nothing", async () => {
-    mockOAuth.exchange.mockRejectedValue(new Error("bad code"))
-    await expect(completeLink("github", "bad", "U1")).rejects.toThrow("bad code")
+  it("takes the host account back from any other Slack user who holds it", async () => {
+    const pending = await begin()
+    await confirmLink("github", pending.pendingId)
+    expect(mockPrisma.accountLink.deleteMany).toHaveBeenCalledWith({
+      where: { provider: "GITHUB", host: "github.com", providerUserId: "7", NOT: { slackUserId: "U1" } },
+    })
+  })
+
+  it("confirms once only, and never for another provider or a malformed id", async () => {
+    const pending = await begin()
+    await expect(confirmLink("gitlab", pending.pendingId)).resolves.toBeNull()
+    await expect(confirmLink("github", "../x")).resolves.toBeNull()
+    mockRedis.getDelStrict.mockResolvedValue(null)
+    await expect(confirmLink("github", pending.pendingId)).resolves.toBeNull()
     expect(mockPrisma.accountLink.upsert).not.toHaveBeenCalled()
+  })
+
+  it("revokes the token on cancel, storing nothing", async () => {
+    const pending = await begin()
+    await cancelLink("github", pending.pendingId)
+    expect(mockOAuth.revoke).toHaveBeenCalledWith("gho_tok")
+    expect(mockPrisma.accountLink.upsert).not.toHaveBeenCalled()
+  })
+
+  it("throws when the exchange fails, holding nothing", async () => {
+    mockOAuth.exchange.mockRejectedValue(new Error("bad code"))
+    await expect(beginLink("github", "bad", "U1")).rejects.toThrow("bad code")
+    expect(mockRedis.set).not.toHaveBeenCalled()
   })
 })
 

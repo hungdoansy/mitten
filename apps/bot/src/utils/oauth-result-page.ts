@@ -26,6 +26,9 @@ const PAGE_STYLE = [
   "main{max-width:420px;margin:0 auto}",
   "h1.success{color:#1a7f37}",
   "h1.error{color:#cf222e}",
+  "form{display:inline-block;margin:8px}",
+  "button{font:inherit;padding:8px 20px;border-radius:6px;border:1px solid #888;cursor:pointer}",
+  "button.primary{background:#1a7f37;color:#fff;border-color:#1a7f37}",
 ].join("")
 
 /**
@@ -42,6 +45,47 @@ export function renderOAuthResultPage({ title, ok, heading, lines }: OAuthResult
     "<body><main>",
     `<h1 class="${ok ? "success" : "error"}">${escapeHtml(heading)}</h1>`,
     ...paragraphs,
+    "</main></body>",
+    "</html>",
+    "",
+  ].join("\n")
+}
+
+export interface LinkConfirmPageOptions {
+  /** "GitHub" or "GitLab". */
+  providerName: string
+  username: string
+  /** The Slack user's name, or null to show their id. */
+  slackName: string | null
+  slackUserId: string
+  pendingId: string
+}
+
+/**
+ * The page after the host's authorize step: the link is not stored until the person says the Slack
+ * user named here is them. Both buttons post back to `confirm`, next to the callback.
+ */
+export function renderLinkConfirmPage(options: LinkConfirmPageOptions): string {
+  const { providerName, username, slackName, slackUserId, pendingId } = options
+  const slack = slackName ? `${slackName} (${slackUserId})` : slackUserId
+  const button = (decision: "confirm" | "cancel", label: string) =>
+    [
+      '<form method="post" action="confirm">',
+      `<input type="hidden" name="pending" value="${escapeHtml(pendingId)}">`,
+      `<input type="hidden" name="decision" value="${decision}">`,
+      `<button type="submit"${decision === "confirm" ? ' class="primary"' : ""}>${escapeHtml(label)}</button>`,
+      "</form>",
+    ].join("")
+  return [
+    "<!DOCTYPE html>",
+    '<html lang="en">',
+    `<head><meta charset="utf-8"><title>Connect ${escapeHtml(providerName)}</title><style>${PAGE_STYLE}</style></head>`,
+    "<body><main>",
+    `<h1>Connect ${escapeHtml(providerName)} to Slack?</h1>`,
+    `<p>${escapeHtml(providerName)} account <strong>@${escapeHtml(username)}</strong> will be linked to the Slack user <strong>${escapeHtml(slack)}</strong>.</p>`,
+    "<p>Your comments and reviews will post under that Slack name. If that is not you, cancel: someone may have sent you their link.</p>",
+    button("confirm", "Connect"),
+    button("cancel", "Cancel"),
     "</main></body>",
     "</html>",
     "",

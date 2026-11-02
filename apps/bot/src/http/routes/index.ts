@@ -8,7 +8,7 @@ import {
   handleQueueStats,
   handleRedisHealthCheck,
 } from "@/http/routes/health"
-import { handleOAuthCallback } from "@/http/routes/oauth"
+import { handleLinkConfirm, handleOAuthCallback } from "@/http/routes/oauth"
 import { handleProviderWebhook } from "@/http/routes/webhooks"
 import { slackService } from "@/services/slack"
 import { logger } from "@/utils/logger"
@@ -54,8 +54,10 @@ export function registerRoutes(app: express.Application): void {
   app.get("/health/redis", handleRedisHealthCheck)
   app.get("/health/queues", handleQueueStats)
 
-  // Account-linking OAuth callbacks: /auth/github/callback, /auth/gitlab/callback
+  // Account-linking OAuth callbacks: /auth/github/callback, /auth/gitlab/callback, then the
+  // confirm page's form post.
   app.get("/auth/:provider/callback", handleOAuthCallback)
+  app.post("/auth/:provider/confirm", express.urlencoded({ extended: false, limit: "2kb" }), handleLinkConfirm)
 
   // The admin console's API. 404 everywhere unless CONSOLE_API_SECRET is set.
   app.use("/admin", adminRouter())

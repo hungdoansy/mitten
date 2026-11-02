@@ -73,31 +73,119 @@ export async function consumeOAuthState(nonce: string, kind: ProviderKind): Prom
   }
 }
 
+/** What the confirm page shows: who the host says authorized, and the Slack user it would link to. */
+export interface PendingLink {
+  pendingId: string
+  username: string
+  slackUserId: string
+  slackName: string | null
+}
+
+interface StoredPending {
+  provider: ProviderKind
+  slackUserId: string
+  providerUserId: string
+  username: string
+  avatarUrl: string | null
+  /** Encrypted, like the stored link's. */
+  accessToken: string
+}
+
+const pendingKey = (pendingId: string) => `link_pending:${pendingId}`
+
 /**
- * Finish a link: exchange the code, then store or refresh the user's link for this provider
- * and host. Returns the linked username; throws when the exchange or the write fails.
+ * Step one of finishing a link: exchange the code and hold the identity, unsaved, until the person
+ * in the browser confirms it. The state proves only who *started* the link, not who finished it,
+ * so without this step anyone could send their own authorize URL to a colleague and, on one click,
+ * link the colleague's account to their own Slack user: the colleague's comments would then post
+ * under the sender's Slack name, and their mentions tag the sender. The confirm page names the
+ * Slack user, so the colleague sees it is not them. Throws when the exchange or Redis fails.
  */
-export async function completeLink(kind: ProviderKind, code: string, slackUserId: string): Promise<string> {
+export async function beginLink(kind: ProviderKind, code: string, slackUserId: string): Promise<PendingLink> {
   const adapter = adapterFor(kind)
   if (!adapter?.oauth) throw new Error(`Linking is not configured for ${providerName(kind)}`)
 
   const identity = await adapter.oauth.exchange(code)
-  const slackTeamId = await slackTeamOf(slackUserId)
-  const linked = {
+  const pendingId = crypto.randomBytes(32).toString("hex")
+  const pending: StoredPending = {
+    provider: kind,
+    slackUserId,
     providerUserId: identity.providerUserId,
     username: identity.username,
     avatarUrl: identity.avatarUrl ?? null,
     accessToken: encryptToken(identity.accessToken),
   }
+  const stored = await redisService.set(pendingKey(pendingId), JSON.stringify(pending), OAUTH_STATE_TTL_SECONDS)
+  if (!stored) throw new Error("Failed to persist the pending link")
+  return { pendingId, username: identity.username, slackUserId, slackName: await slackNameOf(slackUserId) }
+}
 
-  await prismaClient.accountLink.upsert({
-    where: { slackUserId_provider_host: { slackUserId, provider: providerColumn(kind), host: adapter.host } },
-    update: linked,
-    create: { slackUserId, slackTeamId, provider: providerColumn(kind), host: adapter.host, ...linked },
-  })
+/** Take a pending link (atomic, single use); null when unknown, expired, used or another provider's. */
+async function takePending(kind: ProviderKind, pendingId: string): Promise<StoredPending | null> {
+  if (!/^[0-9a-f]{64}$/.test(pendingId)) return null
+  const raw = await redisService.getDelStrict(pendingKey(pendingId))
+  if (!raw) return null
+  try {
+    const pending = JSON.parse(raw) as StoredPending
+    return pending.provider === kind ? pending : null
+  } catch {
+    return null
+  }
+}
 
-  logger.info("Account linked", { slackUserId, provider: kind, providerUsername: identity.username })
-  return identity.username
+/**
+ * Step two: the person confirmed, so store or refresh the link. The OAuth round trip they just
+ * finished proves they control the host account, so a link someone else holds for that account is
+ * replaced: whoever squatted it by the trick above cannot keep its owner from linking. Null when
+ * the pending link is unknown, expired or already used; throws when the write fails.
+ */
+export async function confirmLink(
+  kind: ProviderKind,
+  pendingId: string
+): Promise<{ slackUserId: string; username: string } | null> {
+  const adapter = adapterFor(kind)
+  if (!adapter) return null
+  const pending = await takePending(kind, pendingId)
+  if (!pending) return null
+
+  const { slackUserId } = pending
+  const slackTeamId = await slackTeamOf(slackUserId)
+  const provider = providerColumn(kind)
+  const linked = {
+    providerUserId: pending.providerUserId,
+    username: pending.username,
+    avatarUrl: pending.avatarUrl,
+    accessToken: pending.accessToken,
+  }
+
+  const [replaced] = await prismaClient.$transaction([
+    prismaClient.accountLink.deleteMany({
+      where: { provider, host: adapter.host, providerUserId: pending.providerUserId, NOT: { slackUserId } },
+    }),
+    prismaClient.accountLink.upsert({
+      where: { slackUserId_provider_host: { slackUserId, provider, host: adapter.host } },
+      update: linked,
+      create: { slackUserId, slackTeamId, provider, host: adapter.host, ...linked },
+    }),
+  ])
+  if (replaced.count > 0) {
+    logger.warn("Account link moved from another Slack user", { slackUserId, provider: kind, replaced: replaced.count })
+  }
+
+  logger.info("Account linked", { slackUserId, provider: kind, providerUsername: pending.username })
+  return { slackUserId, username: pending.username }
+}
+
+/** The person declined: drop the pending link and revoke its token at the host, best effort. */
+export async function cancelLink(kind: ProviderKind, pendingId: string): Promise<void> {
+  const pending = await takePending(kind, pendingId)
+  const oauth = adapterFor(kind)?.oauth
+  if (!pending || !oauth) return
+  try {
+    await oauth.revoke(decryptToken(pending.accessToken))
+  } catch (error) {
+    logger.warn("Failed to revoke a declined link's token", { error, provider: kind })
+  }
 }
 
 /**
@@ -147,6 +235,19 @@ export async function linkedAccounts(slackUserId: string): Promise<Map<ProviderK
       accounts.set(kind, { provider: kind, username: row.username, createdAt: row.createdAt })
   }
   return accounts
+}
+
+/** A Slack user's name as their workspace shows it, for the confirm page. Null when Slack cannot say. */
+async function slackNameOf(slackUserId: string): Promise<string | null> {
+  try {
+    // Lazy: the Slack service loads the handler modules, which import this module back.
+    const { slackService } = require("@/services/slack") as typeof SlackModule
+    const { user } = await slackService.getClient().users.info({ user: slackUserId })
+    return user?.profile?.display_name || user?.real_name || user?.name || null
+  } catch (error) {
+    logger.warn("Could not read the Slack user's name", { error, slackUserId })
+    return null
+  }
 }
 
 /** The workspace a user belongs to, for the link row. "unknown" when Slack cannot say. */
