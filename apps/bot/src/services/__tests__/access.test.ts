@@ -15,6 +15,13 @@ jest.mock("@/services/slack-users", () => ({
   recordActivity: (...a: unknown[]) => mockRecordActivity(...a),
 }))
 jest.mock("@/services/slack/sender", () => ({ slackSender: { postEphemeral: jest.fn() } }))
+const mockNotifyAdmins = jest.fn()
+const mockTellPersonTurnedOn = jest.fn()
+jest.mock("@/services/approvals", () => ({
+  notifyAdmins: (...a: unknown[]) => mockNotifyAdmins(...a),
+  approvalSettled: jest.fn(),
+  tellPersonTurnedOn: (...a: unknown[]) => mockTellPersonTurnedOn(...a),
+}))
 jest.mock("@/utils/logger", () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }))
 
 import { DEFAULT_ACCESS_SETTINGS } from "@mitten/wire"
@@ -45,6 +52,8 @@ const person = (over: Record<string, unknown> = {}) => ({
 })
 
 beforeEach(() => {
+  mockNotifyAdmins.mockReset()
+  mockTellPersonTurnedOn.mockReset()
   mockSettings.mockReset().mockResolvedValue(DEFAULT_ACCESS_SETTINGS)
   mockIsChannelOn.mockReset().mockResolvedValue(true)
   mockSeeUser.mockReset().mockResolvedValue(person())
@@ -123,6 +132,16 @@ describe("recordRefusal", () => {
     expect(mockRecordActivity).toHaveBeenCalledWith("U1", "REFUSED", { channelId: "C1", detail: "person_off" })
   })
 
+  it("tells the admins about a refused guest or someone from another organization, not a member", async () => {
+    mockSlackUser.findUnique.mockResolvedValueOnce(person({ kind: "GUEST", name: "Ana" }))
+    await recordRefusal(client, "C1", "U1", "person_off")
+    expect(mockNotifyAdmins).toHaveBeenCalledWith({ kind: "person", slackUserId: "U1", name: "Ana", userKind: "GUEST" })
+    mockNotifyAdmins.mockClear()
+    mockSlackUser.findUnique.mockResolvedValueOnce(person({ kind: "MEMBER", mayTrack: false }))
+    await recordRefusal(client, "C1", "U1", "person_off")
+    expect(mockNotifyAdmins).not.toHaveBeenCalled()
+  })
+
   it("records a refusal for an off channel without telling them about themselves or marking them", async () => {
     await recordRefusal(client, "C1", "U1", "channel_off")
     expect(mockSeeUser).toHaveBeenCalled()
@@ -161,6 +180,13 @@ describe("setPersonMayTrack", () => {
       expect.objectContaining({ data: expect.objectContaining({ mayTrack: true, refusedAt: null }) })
     )
     expect(redisService.del).toHaveBeenCalledWith("user_off_noted:U1")
+    expect(mockTellPersonTurnedOn).toHaveBeenCalledWith("U1")
+  })
+
+  it("DMs nobody turned on who was never refused: they never noticed a change", async () => {
+    mockSlackUser.findUnique.mockResolvedValue(person({ kind: "GUEST" }))
+    await setPersonMayTrack("U1", true, admin)
+    expect(mockTellPersonTurnedOn).not.toHaveBeenCalled()
   })
 
   it("resets to the default, forgetting who set the switch", async () => {

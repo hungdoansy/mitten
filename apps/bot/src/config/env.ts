@@ -66,6 +66,13 @@ const EnvSchema = z.object({
       error: `must be at least ${MIN_CONSOLE_API_SECRET_LENGTH} characters`,
     })
     .default(""),
+  /** The console's public URL, linked from the approval DMs mitten sends admins. Empty: no link. */
+  CONSOLE_URL: z
+    .string()
+    .trim()
+    .refine((url) => url === "" || /^https?:\/\/[^\s/]+/.test(url), { error: "must be an http:// or https:// URL" })
+    .transform((url) => url.replace(/\/+$/, ""))
+    .default(""),
   /** Comma-separated; empty means nobody may act through `/admin`. */
   CONSOLE_ADMIN_EMAILS: z
     .string()

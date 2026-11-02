@@ -5,6 +5,7 @@ import type { WebClient } from "@slack/web-api"
 import { PERSON_OFF_TEXT } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { accessSettings } from "@/services/access-settings"
+import { approvalSettled, notifyAdmins, tellPersonTurnedOn } from "@/services/approvals"
 import { isChannelOn } from "@/services/channels"
 import { redisService } from "@/services/redis"
 import { kindOf, readSlackUser, recordActivity, seeUser } from "@/services/slack-users"
@@ -104,6 +105,12 @@ export async function recordRefusal(
 
   try {
     await prismaClient.slackUser.updateMany({ where: { slackUserId }, data: { refusedAt: new Date() } })
+    const user = await prismaClient.slackUser.findUnique({ where: { slackUserId } })
+    // A full member turned off was turned off by an admin; a guest or someone from another
+    // organization is refused by default, and admins may not know they want in.
+    if (user && user.kind !== "MEMBER") {
+      await notifyAdmins({ kind: "person", slackUserId, name: user.name, userKind: user.kind })
+    }
   } catch (error) {
     logger.warn("Could not mark a Slack user refused", { error, slackUserId })
   }
@@ -162,7 +169,12 @@ export async function setPersonMayTrack(
     },
   })
   const after = effectiveMayTrack({ kind: user.kind, mayTrack }, settings)
-  if (after) await redisService.del(keyOf.offNoted(slackUserId))
+  if (after) {
+    await redisService.del(keyOf.offNoted(slackUserId))
+    await approvalSettled({ kind: "person", slackUserId })
+    // Someone refused before is waiting to hear; anyone else never noticed a change.
+    if (!before && user.refusedAt !== null) await tellPersonTurnedOn(slackUserId)
+  }
 
   const detail = `${mayTrack === null ? "reset to default" : mayTrack ? "turned on" : "turned off"} by ${by.email}`
   await recordActivity(slackUserId, "SWITCH_CHANGED", { detail })

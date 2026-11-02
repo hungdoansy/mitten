@@ -70,3 +70,6 @@ export const ACCESS_UNKNOWN_TEXT =
 /** The App Home line saying whether this person may track. */
 export const HOME_MAY_TRACK_TEXT = "You can track PRs."
 export const HOME_MAY_NOT_TRACK_TEXT = "Tracking is off for you. Ask a mitten admin to turn it on."
+
+/** What a person refused earlier is told when an admin turns tracking on for them. */
+export const PERSON_ON_TEXT = "A mitten admin turned on tracking for you. Paste a PR link to start."

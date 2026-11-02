@@ -14,6 +14,12 @@ jest.mock("@/services/redis", () => ({
 jest.mock("@/services/slack/sender", () => ({
   slackSender: { postEphemeral: jest.fn(), openDm: jest.fn(), post: jest.fn() },
 }))
+const mockNotifyAdmins = jest.fn()
+const mockApprovalSettled = jest.fn()
+jest.mock("@/services/approvals", () => ({
+  notifyAdmins: (...a: unknown[]) => mockNotifyAdmins(...a),
+  approvalSettled: (...a: unknown[]) => mockApprovalSettled(...a),
+}))
 jest.mock("@/utils/logger", () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }))
 
 import { DEFAULT_ACCESS_SETTINGS } from "@mitten/wire"
@@ -47,6 +53,8 @@ const row = (over: Record<string, unknown> = {}) => ({ channelId: "C1", enabled:
 
 beforeEach(() => {
   clearChannelCache()
+  mockNotifyAdmins.mockReset()
+  mockApprovalSettled.mockReset()
   for (const fn of Object.values(mockSlackChannel)) fn.mockReset().mockResolvedValue(null)
   mockSlackChannel.updateMany.mockResolvedValue({ count: 1 })
   mockSlackChannel.createMany.mockResolvedValue({ count: 0 })
@@ -82,6 +90,13 @@ describe("channelJoined", () => {
     expect(await channelJoined(clientWith({}), "C1", "U1")).toBe(false)
     expect(created()).toMatchObject({ enabled: true, waiting: false, isShared: false })
     expect(postEphemeral).not.toHaveBeenCalled()
+    expect(mockNotifyAdmins).not.toHaveBeenCalled()
+  })
+
+  it("tells the admins about a channel that starts off", async () => {
+    mockSettings.mockResolvedValue({ ...DEFAULT_ACCESS_SETTINGS, newChannelsOn: false })
+    await channelJoined(clientWith({}), "C1", "U1")
+    expect(mockNotifyAdmins).toHaveBeenCalledWith({ kind: "channel", channelId: "C1", name: "design", why: "joined" })
   })
 
   it("starts it off and waiting when new channels start off, and tells the inviter in the channel", async () => {
@@ -123,6 +138,7 @@ describe("channelSharingChanged", () => {
     expect(mockSlackChannel.update).toHaveBeenLastCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ enabled: false, waiting: true }) })
     )
+    expect(mockNotifyAdmins).toHaveBeenCalledWith(expect.objectContaining({ channelId: "C1", why: "shared" }))
   })
 
   it("leaves a channel's switch alone when it stops being shared", async () => {
@@ -165,6 +181,7 @@ describe("setChannelOn", () => {
     ;(redisService.scanKeys as jest.Mock).mockResolvedValue(["channel_off_noted:C1:U1"])
     await setChannelOn("C1", true, { email: "a@x.com" })
     expect(redisService.del).toHaveBeenCalledWith("channel_off_noted:C1:U1")
+    expect(mockApprovalSettled).toHaveBeenCalledWith({ kind: "channel", channelId: "C1" })
   })
 
   it("answers null for a channel mitten has never been in", async () => {

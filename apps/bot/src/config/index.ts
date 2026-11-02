@@ -60,6 +60,8 @@ interface Config {
     apiSecret: string
     /** Who may act through `/admin` (CONSOLE_ADMIN_EMAILS), lowercased. Checked again here, not only at sign-in. */
     adminEmails: string[]
+    /** The console's public URL (CONSOLE_URL), for links in admin DMs; empty when unset. */
+    url: string
   }
 }
 
@@ -117,6 +119,7 @@ function validateConfig(): Config {
     console: {
       apiSecret: env.CONSOLE_API_SECRET,
       adminEmails: env.CONSOLE_ADMIN_EMAILS,
+      url: env.CONSOLE_URL,
     },
     app: {
       port: env.PORT,
