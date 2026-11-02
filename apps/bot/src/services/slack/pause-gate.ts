@@ -19,8 +19,9 @@ type Body = {
  * - Slash commands answer `PAUSED_TEXT` in the ack itself.
  * - Message shortcuts are acked and answered ephemerally in their channel.
  * - Events (pasted links, mentions, reactions, deletions) are dropped, except `app_home_opened`
- *   and the channel bookkeeping in `CHANNEL_EVENTS`: those start no work, and a channel joined or
- *   shared while paused must still be recorded.
+ *   and `CHANNEL_EVENTS`: a channel joined or shared while paused must still be recorded, or it
+ *   would start on when it should wait. Recording it says nothing in Slack while paused: the
+ *   inviter's note and the admins' DMs are skipped (`services/channels.ts`, `services/approvals.ts`).
  * - App Home and its buttons keep working: they concern a person's own accounts, not a channel,
  *   and the home tab is where the paused banner shows.
  */

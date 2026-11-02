@@ -3,6 +3,8 @@ jest.mock("@/database/prisma", () => ({ prismaClient: { consoleAdmin: mockConsol
 const mockSettings = jest.fn()
 jest.mock("@/services/access-settings", () => ({ accessSettings: { get: () => mockSettings() } }))
 jest.mock("@/services/redis", () => ({ redisService: { setnx: jest.fn(), del: jest.fn() } }))
+const mockIsPaused = jest.fn()
+jest.mock("@/services/pause", () => ({ pauseService: { isPaused: () => mockIsPaused() } }))
 jest.mock("@/services/slack/sender", () => ({ slackSender: { openDm: jest.fn(), post: jest.fn() } }))
 jest.mock("@/utils/logger", () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }))
 
@@ -24,6 +26,7 @@ beforeEach(() => {
   config.console.adminEmails = ["a@x.com", "b@x.com"]
   config.console.url = "https://console.example.com"
   mockSettings.mockReset().mockResolvedValue(DEFAULT_ACCESS_SETTINGS)
+  mockIsPaused.mockReset().mockResolvedValue(false)
   mockConsoleAdmin.findMany.mockReset().mockResolvedValue([{ email: "a@x.com", slackUserId: "UA" }])
   setnx.mockReset().mockResolvedValue(true)
   openDm.mockReset().mockImplementation(async (user: string) => `D-${user}`)
@@ -79,6 +82,13 @@ describe("notifyAdmins", () => {
 
   it("stays quiet when the setting is off", async () => {
     mockSettings.mockResolvedValue({ ...DEFAULT_ACCESS_SETTINGS, dmAdminsOnApproval: false })
+    await notifyAdmins(guest)
+    expect(setnx).not.toHaveBeenCalled()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("stays quiet while mitten is paused, and tells them later rather than never", async () => {
+    mockIsPaused.mockResolvedValue(true)
     await notifyAdmins(guest)
     expect(setnx).not.toHaveBeenCalled()
     expect(post).not.toHaveBeenCalled()

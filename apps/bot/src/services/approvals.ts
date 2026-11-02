@@ -2,6 +2,7 @@ import { config } from "@/config"
 import { PERSON_ON_TEXT } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { accessSettings } from "@/services/access-settings"
+import { pauseService } from "@/services/pause"
 import { redisService } from "@/services/redis"
 import { slackSender } from "@/services/slack/sender"
 import { logger } from "@/utils/logger"
@@ -48,11 +49,13 @@ export function approvalText(subject: ApprovalSubject): string {
 /**
  * Tells every console admin mitten knows the Slack account of, and who is still on
  * `CONSOLE_ADMIN_EMAILS`, that something waits for them: once per channel or person, until an
- * admin turns it on. Off when the console's setting is off. Never throws.
+ * admin turns it on. Off when the console's setting is off, and silent while mitten is paused
+ * (the console's sidebar still counts what waits). Never throws.
  */
 export async function notifyAdmins(subject: ApprovalSubject): Promise<void> {
   try {
     if (!(await accessSettings.get()).dmAdminsOnApproval) return
+    if (await pauseService.isPaused()) return
     const emails = config.console.adminEmails
     if (emails.length === 0) return
     if (!(await redisService.setnx(keyOf.told(subjectKey(subject)), "1"))) return

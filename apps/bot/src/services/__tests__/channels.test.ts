@@ -20,6 +20,8 @@ jest.mock("@/services/approvals", () => ({
   notifyAdmins: (...a: unknown[]) => mockNotifyAdmins(...a),
   approvalSettled: (...a: unknown[]) => mockApprovalSettled(...a),
 }))
+const mockIsPaused = jest.fn()
+jest.mock("@/services/pause", () => ({ pauseService: { isPaused: () => mockIsPaused() } }))
 jest.mock("@/utils/logger", () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }))
 
 import { DEFAULT_ACCESS_SETTINGS } from "@mitten/wire"
@@ -54,6 +56,7 @@ const row = (over: Record<string, unknown> = {}) => ({ channelId: "C1", enabled:
 beforeEach(() => {
   clearChannelCache()
   mockNotifyAdmins.mockReset()
+  mockIsPaused.mockReset().mockResolvedValue(false)
   mockApprovalSettled.mockReset()
   for (const fn of Object.values(mockSlackChannel)) fn.mockReset().mockResolvedValue(null)
   mockSlackChannel.updateMany.mockResolvedValue({ count: 1 })
@@ -111,6 +114,15 @@ describe("channelJoined", () => {
   it("starts a shared channel by the shared-channel default, which is off", async () => {
     expect(await channelJoined(clientWith({ is_ext_shared: true }), "C1", "U1")).toBe(true)
     expect(created()).toMatchObject({ enabled: false, isShared: true })
+  })
+
+  it("records a channel joined while paused, but tells the inviter nothing", async () => {
+    mockSettings.mockResolvedValue({ ...DEFAULT_ACCESS_SETTINGS, newChannelsOn: false })
+    mockIsPaused.mockResolvedValue(true)
+    expect(await channelJoined(clientWith({}), "C1", "U1")).toBe(true)
+    expect(created()).toMatchObject({ enabled: false, waiting: true })
+    expect(postEphemeral).not.toHaveBeenCalled()
+    expect(post).not.toHaveBeenCalled()
   })
 
   it("falls back to a DM when the inviter cannot be told in the channel", async () => {

@@ -4,6 +4,7 @@ import { CHANNEL_OFF_TEXT, channelWaitingText } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { accessSettings } from "@/services/access-settings"
 import { approvalSettled, notifyAdmins } from "@/services/approvals"
+import { pauseService } from "@/services/pause"
 import { redisService } from "@/services/redis"
 import { slackSender } from "@/services/slack/sender"
 import { logger } from "@/utils/logger"
@@ -116,8 +117,9 @@ export async function channelJoined(client: WebClient, channelId: string, invite
   return !enabled
 }
 
-/** The inviter's note: in the channel if Slack allows, otherwise a DM. Never throws. */
+/** The inviter's note: in the channel if Slack allows, otherwise a DM. None while paused. Never throws. */
 async function tellInviter(channelId: string, inviterId: string, channelName: string | null): Promise<void> {
+  if (await pauseService.isPaused()) return
   const text = channelWaitingText(channelName)
   // The inviter now knows; their first try in this channel would only repeat it.
   await redisService.setnx(keyOf.offNoted(channelId, inviterId), "1")
