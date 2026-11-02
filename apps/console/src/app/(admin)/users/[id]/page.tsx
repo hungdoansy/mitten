@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { DEFAULT_PAGE_SIZE, type UserDetail, parseSlackUserId, safeExternalUrl } from "@mitten/wire"
 
 import { ActionButton } from "@/components/action-button"
+import { RecentSwitchProvider, SwitchCallout, SwitchHighlight } from "@/components/recent-switch"
 import { BotError } from "@/components/bot-error"
 import { Icon } from "@/components/icons"
 import { NotAuthorized } from "@/components/not-authorized"
@@ -80,45 +81,53 @@ export default async function UserPage({
         }
       />
 
-      <Card title="Tracking PRs">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-sm font-medium">
-              <Badge tone={on ? "ok" : "neutral"}>{trackingLabel(user.tracking, user.kind)}</Badge>
-              {on ? `${name} can track PRs.` : `${name} cannot track PRs.`}
-            </p>
-            <p className="mt-1 text-xs text-muted">{trackingSource(user.tracking, user.kind, defaultForKind)}</p>
-            {user.refusedAt && (
-              <p className="mt-1 text-xs text-warn">
-                Refused {timeAgo(user.refusedAt, now)}. Turning them on sends them a DM saying they can track now.
+      <RecentSwitchProvider>
+        <SwitchCallout />
+        <Card title="Tracking PRs">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <SwitchHighlight id={user.id}>
+                  <Badge tone={on ? "ok" : "neutral"}>{trackingLabel(user.tracking, user.kind)}</Badge>
+                </SwitchHighlight>
+                {on ? `${name} can track PRs.` : `${name} cannot track PRs.`}
               </p>
-            )}
+              <p className="mt-1 text-xs text-muted">{trackingSource(user.tracking, user.kind, defaultForKind)}</p>
+              {user.refusedAt && (
+                <p className="mt-1 text-xs text-warn">
+                  Refused {timeAgo(user.refusedAt, now)}. Turning them on sends them a DM saying they can track now.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {on ? (
+                <ActionButton
+                  action={setUserTracking.bind(null, user.id, false)}
+                  label="Turn off"
+                  variant="danger"
+                  confirm={turnOff}
+                  announces={user.id}
+                />
+              ) : (
+                <ActionButton
+                  action={setUserTracking.bind(null, user.id, true)}
+                  label="Turn on"
+                  variant="primary"
+                  confirm={`Let ${name} track PRs? mitten reads PRs with its own access, so whatever they track shows in the channel, private repositories included.`}
+                  announces={user.id}
+                />
+              )}
+              {user.tracking.source === "admin" && (
+                <ActionButton
+                  action={setUserTracking.bind(null, user.id, null)}
+                  label={`Reset to default (${defaultForKind ? "on" : "off"})`}
+                  announces={user.id}
+                />
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {on ? (
-              <ActionButton
-                action={setUserTracking.bind(null, user.id, false)}
-                label="Turn off"
-                variant="danger"
-                confirm={turnOff}
-              />
-            ) : (
-              <ActionButton
-                action={setUserTracking.bind(null, user.id, true)}
-                label="Turn on"
-                variant="primary"
-                confirm={`Let ${name} track PRs? mitten reads PRs with its own access, so whatever they track shows in the channel, private repositories included.`}
-              />
-            )}
-            {user.tracking.source === "admin" && (
-              <ActionButton
-                action={setUserTracking.bind(null, user.id, null)}
-                label={`Reset to default (${defaultForKind ? "on" : "off"})`}
-              />
-            )}
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </RecentSwitchProvider>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="Accounts and PRs" className="lg:col-span-1">

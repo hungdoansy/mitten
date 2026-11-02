@@ -12,6 +12,7 @@ import {
 import { ActionButton } from "@/components/action-button"
 import { BotError } from "@/components/bot-error"
 import { NotAuthorized } from "@/components/not-authorized"
+import { RecentSwitchProvider, SwitchCallout, SwitchHighlight } from "@/components/recent-switch"
 import { Icon } from "@/components/icons"
 import { EmptyState } from "@/components/states"
 import { Badge, Card, PageHeader, Pager, Table, Td, buttonClass, inputClass, linkClass } from "@/components/ui"
@@ -85,7 +86,7 @@ export default async function ChannelsPage({
   }
 
   return (
-    <>
+    <RecentSwitchProvider>
       {header}
 
       <p className="-mt-3 text-sm text-muted">
@@ -132,6 +133,8 @@ export default async function ChannelsPage({
         )}
       </form>
 
+      <SwitchCallout />
+
       {total === 0 ? (
         <EmptyState>
           {filtered ? (
@@ -164,13 +167,15 @@ export default async function ChannelsPage({
                   {!row.memberOfChannel && <p className="mt-0.5 text-xs text-faint">mitten is not in this channel</p>}
                 </Td>
                 <Td>
-                  {row.waiting ? (
-                    <Badge tone="warn">Waiting for an admin</Badge>
-                  ) : row.enabled ? (
-                    <Badge tone="ok">On</Badge>
-                  ) : (
-                    <Badge tone="neutral">Off</Badge>
-                  )}
+                  <SwitchHighlight id={row.id}>
+                    {row.waiting ? (
+                      <Badge tone="warn">Waiting for an admin</Badge>
+                    ) : row.enabled ? (
+                      <Badge tone="ok">On</Badge>
+                    ) : (
+                      <Badge tone="neutral">Off</Badge>
+                    )}
+                  </SwitchHighlight>
                   {row.enabledByEmail && !row.waiting && (
                     <p className="mt-0.5 text-xs text-faint">Set by {row.enabledByEmail}</p>
                   )}
@@ -199,6 +204,7 @@ export default async function ChannelsPage({
                         label="Turn off"
                         variant="danger"
                         confirm={turnOffText(row)}
+                        announces={row.id}
                       />
                     ) : (
                       <ActionButton
@@ -206,6 +212,7 @@ export default async function ChannelsPage({
                         label="Turn on"
                         variant={row.waiting ? "primary" : "secondary"}
                         confirm={turnOnText(row)}
+                        announces={row.id}
                       />
                     ))}
                 </Td>
@@ -215,6 +222,6 @@ export default async function ChannelsPage({
           <Pager page={page} total={total} pageSize={size} href={pageHref} />
         </Card>
       )}
-    </>
+    </RecentSwitchProvider>
   )
 }

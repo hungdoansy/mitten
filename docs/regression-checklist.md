@@ -140,6 +140,8 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] **Channels** → turn a channel off → a push on a PR tracked there posts nothing; a pasted link there gets one private note; turn it on → the next push posts, nothing replayed.
 - [ ] Share a channel with another organization → it turns off and waits; turning it on warns that the other organization will see posts.
 - [ ] Remove mitten from a channel → greyed out, "mitten is not in this channel", no switch.
+- [ ] Turn a channel on or off on **Channels**, or a person on their user page → a callout says what changed and the row's badge blinks, both gone after 5 seconds.
+- [ ] Settings in dark mode → an off switch's handle is visible.
 - [ ] **Users** → filter by kind, tracking and refused; a person's name opens their page; a git username opens its profile on the host.
 - [ ] **User** page → turn off, turn on, reset to default → the badge and the line under it say where the answer comes from; each is in the audit log and the person's activity.
 - [ ] User page: **PRs they started** → Pull requests filtered **Started by** that person.

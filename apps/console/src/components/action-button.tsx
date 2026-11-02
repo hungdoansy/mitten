@@ -5,12 +5,14 @@ import { useState, useTransition } from "react"
 import type { ActionResult } from "@mitten/wire"
 
 import { Icon, type IconName } from "./icons"
+import { useAnnounceSwitch } from "./recent-switch"
 import { buttonClass } from "./ui"
 
 /**
  * A button that runs one admin server action, asks first when `confirm` is given, and shows
  * the bot's answer beside itself. The action arrives already bound to its target by the server
- * component that renders this, so nothing here decides what gets acted on.
+ * component that renders this, so nothing here decides what gets acted on. With `announces`, a
+ * success goes to the page's switch callout instead, marking that switch (see `recent-switch.tsx`).
  */
 export function ActionButton({
   action,
@@ -19,6 +21,7 @@ export function ActionButton({
   confirm,
   variant = "secondary",
   icon,
+  announces,
 }: {
   action: () => Promise<ActionResult>
   label: string
@@ -26,16 +29,21 @@ export function ActionButton({
   confirm?: string
   variant?: keyof typeof buttonClass
   icon?: IconName
+  /** The id of the switch this button flips. */
+  announces?: string
 }) {
   const [pending, startTransition] = useTransition()
   const [result, setResult] = useState<ActionResult | null>(null)
+  const announce = useAnnounceSwitch()
 
   const run = () => {
     if (confirm && !window.confirm(confirm)) return
     setResult(null)
     startTransition(async () => {
       try {
-        setResult(await action())
+        const answer = await action()
+        if (answer.ok && announces && announce) announce(announces, answer.message)
+        else setResult(answer)
       } catch {
         setResult({ ok: false, message: "The console could not reach the server. Reload and try again." })
       }

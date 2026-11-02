@@ -265,7 +265,7 @@ function Switch({
     >
       <span
         aria-hidden="true"
-        className={`size-3.5 rounded-full bg-bg shadow-sm transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`}
+        className={`size-3.5 rounded-full shadow-sm transition-transform ${checked ? "translate-x-[18px] bg-bg" : "translate-x-0.5 bg-muted"}`}
       />
     </button>
   )
