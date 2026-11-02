@@ -13,6 +13,7 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] Post a PR link without the word review → nothing.
 - [ ] "please preview <link>", "reviewed <link>", or a repo named `code-review` → nothing.
 - [ ] One message with a GitHub and a GitLab link → both tracked in one thread.
+- [ ] One message with 12 PR links → 10 tracked; private note says 2 were left out.
 - [ ] React `:mitten:` to a top-level message with a link → tracked.
 - [ ] React `:mitten:` to an already-tracked message → nothing more.
 - [ ] Track, untrack, then track the same message again → a second **✅ Now tracking**, not silence.

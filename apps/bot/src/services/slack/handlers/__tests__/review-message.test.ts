@@ -69,6 +69,18 @@ beforeEach(() => {
   ;(mockClient.chat.postEphemeral as jest.Mock).mockClear()
 })
 
+describe("handleReviewMessage: links per message", () => {
+  it("tracks at most 10 PRs from one message, and says how many it left out", async () => {
+    const links = Array.from({ length: 12 }, (_, i) => `https://github.com/acme/api/pull/${i + 1}`).join(" ")
+    await handleReviewMessage(message(`review ${links}`), mockClient)
+    expect(mockPrisma.pRTracking.upsert).toHaveBeenCalledTimes(10)
+    expect(mockGetPr).toHaveBeenCalledTimes(10)
+    expect(mockClient.chat.postEphemeral).toHaveBeenCalledWith(
+      expect.objectContaining({ user: "U1", text: expect.stringContaining("2 more were left out") })
+    )
+  })
+})
+
 describe("handleReviewMessage: who may track", () => {
   const refused = (text: RegExp) => {
     expect(mockPrisma.pRTracking.upsert).not.toHaveBeenCalled()

@@ -17,6 +17,12 @@ export const COMMANDS = {
 export const MAX_TRUNCATION_LENGTH = 500
 
 /**
+ * PRs one message can track. Each new one costs a host API read for its title, all in parallel,
+ * so a message pasted full of links would otherwise fire hundreds of reads at once.
+ */
+export const MAX_TRACKED_PER_MESSAGE = 10
+
+/**
  * How much of a comment or review body is read at all. Only 500 characters are shown, and GitLab
  * allows a million, so the rest is cut before any regex runs over it.
  */

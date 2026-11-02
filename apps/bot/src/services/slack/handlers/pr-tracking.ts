@@ -1,7 +1,7 @@
 import type { App } from "@slack/bolt"
 import type { ConversationsInfoResponse, WebClient } from "@slack/web-api"
 
-import { SHORTCUTS } from "@/constants"
+import { MAX_TRACKED_PER_MESSAGE, SHORTCUTS } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { cacheService } from "@/services/cache"
 import { enqueueNotice } from "@/services/outbox"
@@ -469,7 +469,15 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
     where: { channelId: message.channel, messageTs: message.ts, trackingStatus: "TRACKING" },
   })
   const trackedKeys = new Set(existingTrackings.map((tracking) => refKey(refFromColumns(tracking))))
-  const newRefs = selectUntrackedRefs(refs, trackedKeys)
+  const untracked = selectUntrackedRefs(refs, trackedKeys)
+  const newRefs = untracked.slice(0, Math.max(0, MAX_TRACKED_PER_MESSAGE - existingTrackings.length))
+  if (newRefs.length < untracked.length && requester) {
+    await slackSender.postEphemeral({
+      channel: message.channel,
+      user: requester,
+      text: `mitten tracks up to ${MAX_TRACKED_PER_MESSAGE} PRs per message; ${untracked.length - newRefs.length} more were left out.`,
+    })
+  }
 
   if (newRefs.length === 0) {
     logger.info("[handleReviewMessage] skip: all PRs already tracked on this message", {

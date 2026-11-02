@@ -17,7 +17,8 @@ Any of these, on a message that contains one or more PR or MR links:
 | Shortcut | On any message, thread replies included, open **⋯ More actions → Track PRs** |
 
 mitten replies in the thread with **✅ Now tracking:** and each PR's title. One message can carry
-several links, from GitHub and GitLab both; each is tracked in the same thread.
+up to 10 links, from GitHub and GitLab both; each is tracked in the same thread. Past 10, mitten
+sends you a private note saying how many it left out.
 
 A link without "review" is left alone, so sharing a PR in passing does not start a thread. The
 word is matched whole, in any case, and outside the links: "review https://…" and "can someone

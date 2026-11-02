@@ -18,6 +18,9 @@ function githubHeaders(token: string): Record<string, string> {
   }
 }
 
+/** How long an owner without the App installed is remembered as such. */
+const NO_INSTALL_TTL_SECONDS = 300
+
 /**
  * Generate a GitHub App JWT and exchange it for an installation access token.
  */
@@ -26,6 +29,10 @@ export async function getGitHubAppInstallationToken(owner: string): Promise<stri
     const cacheKey = `github_app_token:${owner}`
     const cached = await redisService.get(cacheKey)
     if (cached) return cached
+    // An owner the App is not installed on stays that way for a while; without this, every link
+    // to it costs a signed JWT and two lookups against the App's rate limit.
+    const missingKey = `github_app_no_install:${owner}`
+    if (await redisService.get(missingKey)) return null
 
     const github = config.providers.github
     if (!github) return null
@@ -84,6 +91,10 @@ export async function getGitHubAppInstallationToken(owner: string): Promise<stri
           userStatus: userInstallRes.status,
           userBody,
         })
+        // Only a definite "not installed" is remembered; a GitHub outage is retried next time.
+        if (installRes.status === 404 && userInstallRes.status === 404) {
+          await redisService.set(missingKey, "1", NO_INSTALL_TTL_SECONDS)
+        }
         return null
       }
     }
