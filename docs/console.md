@@ -40,7 +40,7 @@ Admins sign in with Slack. Only people in your workspace whose verified Slack em
    | Variable | Value |
    | --- | --- |
    | `CONSOLE_API_SECRET` | `openssl rand -hex 32` (at least 32 characters); the **same value on the bot**. Signs the console's per-request tokens to the bot |
-   | `BOT_URL` | where the console reaches the bot; `docker-compose.yml` sets `http://app:7060` |
+   | `BOT_URL` | where the console reaches the bot; `docker-compose.yml` sets `http://app:7060`. Plain `http://` only to loopback, a compose service name or a private address; anywhere else it must be `https://` |
    | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | **Basic Information → App Credentials** of the Slack app |
    | `CONSOLE_SESSION_SECRET` | `openssl rand -hex 32` (at least 32 characters); signs the session cookie. Never reuse `ENCRYPTION_KEY` |
    | `SLACK_TEAM_ID` | the workspace id, `T…` (in the workspace's URL at `app.slack.com/client/T…`) |

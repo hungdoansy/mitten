@@ -57,6 +57,28 @@ describe("console config", () => {
     expect(config.bot.url).toBe("http://bot:7060")
   })
 
+  it.each(["http://bot.example.com", "http://8.8.8.8:7060", "http://172.32.0.1"])(
+    "refuses a plain-http BOT_URL on a public host: %s",
+    (url) => {
+      process.env.BOT_URL = url
+      expect(() => config.bot.url).toThrow(/BOT_URL must be https/)
+    }
+  )
+
+  it.each([
+    "http://app:7060",
+    "http://localhost:7060",
+    "http://127.0.0.1:7060",
+    "http://[::1]:7060",
+    "http://10.0.0.5",
+    "http://172.20.0.3:7060",
+    "http://192.168.1.2",
+    "https://bot.example.com",
+  ])("accepts a BOT_URL that stays private or uses https: %s", (url) => {
+    process.env.BOT_URL = url
+    expect(config.bot.url).toBe(url)
+  })
+
   it.each(["bot:7060", "ftp://bot:7060"])("refuses a BOT_URL that is not an http(s) URL: %s", (url) => {
     process.env.BOT_URL = url
     expect(() => config.bot.url).toThrow(/BOT_URL must be an http/)

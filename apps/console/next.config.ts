@@ -10,7 +10,30 @@ import type { NextConfig } from "next"
 // path matches nothing.
 dotenv.config({ path: path.join(__dirname, "../../.env") })
 
+/**
+ * On every response. The console's buttons stop trackings and pause the bot, so no other site may
+ * frame it (clickjacking). No `script-src`: Next's App Router inlines its own scripts, and a CSP
+ * that allows them needs a per-request nonce and fully dynamic rendering. HSTS has no
+ * `includeSubDomains`, which would bind every other host under the operator's domain. Sign-in is a
+ * form whose answer redirects to Slack, and `form-action` covers that redirect, so Slack is listed.
+ */
+const SECURITY_HEADERS = [
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://slack.com; object-src 'none'",
+  },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+]
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }]
+  },
+
   // No `output: "standalone"`: its file tracing does not survive this workspace. The
   // traced tree omits @swc/helpers and never materialises workspace packages as a resolvable
   // package, so the server dies at boot with MODULE_NOT_FOUND. The image ships a pruned

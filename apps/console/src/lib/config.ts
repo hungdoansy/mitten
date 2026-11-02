@@ -26,6 +26,20 @@ const SESSION_MAX_AGE_SECONDS = 12 * 60 * 60
 /** An HS256 key shorter than its hash is guessable; one leaked cookie could be brute-forced into forged sessions. */
 const secret = z.string().min(32, { error: "must be at least 32 characters; generate one with `openssl rand -hex 32`" })
 
+/**
+ * Hosts where plain http to the bot stays off the open internet: loopback, a single-label name
+ * (a compose service such as `app`), or a private IPv4 address. Every request carries an admin's
+ * token and the answer holds workspace data, so anywhere else it must be https.
+ */
+function isPrivateHost(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase()
+  if (host === "localhost" || host === "::1" || (!host.includes(".") && !host.includes(":"))) return true
+  const octets = host.split(".").map(Number)
+  if (octets.length !== 4 || octets.some((o) => !Number.isInteger(o) || o < 0 || o > 255)) return false
+  const [a = 0, b = 0] = octets
+  return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+}
+
 /** What each env var the console reads must look like. Optional ones resolve to their fallback here. */
 const ENV = z.object({
   APP_ENV: z.string().default("development"),
@@ -43,6 +57,9 @@ const ENV = z.object({
   SLACK_CLIENT_SECRET: z.string(),
   BOT_URL: z
     .url({ protocol: /^https?$/, error: "must be an http:// or https:// URL" })
+    .refine((url) => url.startsWith("https:") || isPrivateHost(new URL(url).hostname), {
+      error: "must be https:// unless the bot is on this machine or a private network",
+    })
     .transform((url) => url.replace(/\/+$/, "")),
   CONSOLE_API_SECRET: secret,
   CONSOLE_SESSION_SECRET: secret,
