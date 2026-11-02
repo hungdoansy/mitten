@@ -12,6 +12,7 @@ import { logger } from "@/utils/logger"
 import type { OutboxJob } from "@/services/outbox/types"
 import { deliverNotice } from "@/services/outbox/worker"
 import { processDelivery, runCleanup } from "@/services/queue/processors"
+import { pruneUserActivity } from "@/services/slack-users"
 import { registerQueueEvents } from "@/services/queue/queue-events"
 import type { WebhookProcessingJob } from "@/services/queue/types"
 
@@ -55,7 +56,8 @@ export class QueueService {
     this.cleanupQueue.process("cleanup", 1, async () => {
       // A failure propagates to Bull, whose `failed` listener logs it.
       await runCleanup([this.webhookQueue, ...this.channelQueues.values()])
-      logger.info("Cleanup finished")
+      const prunedActivities = await pruneUserActivity()
+      logger.info("Cleanup finished", { prunedActivities })
     })
   }
 

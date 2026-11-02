@@ -22,6 +22,7 @@ export class SlackService {
   private mittenBotIds: Set<string> = new Set()
   private mittenAppId: string | null = null
   private mittenUserId: string | null = null
+  private workspaceTeamId: string | null = null
 
   private constructor() {
     // Create Express receiver to integrate with existing Express app
@@ -72,6 +73,11 @@ export class SlackService {
     return this.mittenUserId
   }
 
+  /** The workspace mitten is installed in, from `auth.test`; null until `initialize` has run. */
+  public getWorkspaceTeamId(): string | null {
+    return this.workspaceTeamId
+  }
+
   /**
    * Initialize mitten app identification (call this during app startup)
    */
@@ -82,6 +88,9 @@ export class SlackService {
       if (authResult.ok) {
         if (authResult.user_id) {
           this.mittenUserId = authResult.user_id
+        }
+        if (authResult.team_id) {
+          this.workspaceTeamId = authResult.team_id
         }
         if (authResult.bot_id) {
           const botInfo = await this.client.bots.info({ bot: authResult.bot_id })

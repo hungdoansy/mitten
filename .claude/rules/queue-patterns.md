@@ -13,7 +13,7 @@ paths:
 | --- | --- | --- |
 | `webhook-processing` | `process_webhook` | A verified delivery as it arrived: `{ provider, headers, rawBody (base64) }` |
 | `slack-channel-{channelId}` | `deliver_notice` | That channel's outbox: one neutral notice at a time, concurrency 1 |
-| `cleanup` | `cleanup` | Daily removal of old jobs (repeat cron `0 2 * * *`) |
+| `cleanup` | `cleanup` | Daily removal of old jobs and of user activity older than 90 days (repeat cron `0 2 * * *`) |
 
 **Stage 1 (git).** The route (`handleProviderWebhook`) only verifies and enqueues, then answers
 200. The worker resolves the adapter by `provider`, parses with `parseWebhook`, and

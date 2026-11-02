@@ -3,6 +3,7 @@ import type express from "express"
 import { errors, jwtVerify } from "jose"
 
 import { config } from "@/config"
+import { noteAdminSeen } from "@/services/admin/admins"
 import type { AdminActor } from "@/services/admin/audit"
 
 /** Where `requireConsoleAdmin` leaves the actor for the handlers after it. */
@@ -21,6 +22,9 @@ const CLOCK_TOLERANCE_SECONDS = 5
  *   (`apps/console/src/lib/bot-api.ts`), so a token older than its TTL is a replay, not a slow call.
  * - An email off `CONSOLE_ADMIN_EMAILS`: 403. Checked here too, not only at the console's sign-in,
  *   so a console bug or a stale session cannot act for someone the bot does not list.
+ *
+ * A request that passes also records the admin's Slack account (`noteAdminSeen`), so mitten can
+ * DM them about approvals.
  */
 export function requireConsoleAdmin(): express.RequestHandler {
   return (req, res, next) => {
@@ -50,6 +54,7 @@ export function requireConsoleAdmin(): express.RequestHandler {
           return
         }
         res.locals.admin = { slackUserId: payload.sub, email } satisfies AdminActor
+        void noteAdminSeen(email, payload.sub)
         next()
       })
       .catch((error: unknown) => {

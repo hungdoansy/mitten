@@ -28,6 +28,9 @@ export const MAX_TRACKED_PER_MESSAGE = 10
  */
 export const MAX_BODY_SCAN_LENGTH = 20_000
 
+/** How long a person's activity stays on the console's user page; the daily cleanup deletes older lines. */
+export const USER_ACTIVITY_DAYS = 90
+
 export const COLORS = {
   COMMENTED: "#9ca3af",
   PUSHED: "#3b82f6",

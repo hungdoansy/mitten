@@ -1,3 +1,4 @@
+jest.mock("@/services/admin/admins", () => ({ noteAdminSeen: jest.fn() }))
 const mockServices = {
   listTrackings: jest.fn(),
   trackingDetail: jest.fn(),

@@ -69,6 +69,30 @@ export interface PauseState {
   at: number
 }
 
+/**
+ * Who may use mitten where, as an admin sets it on the console's Settings page. Channel defaults
+ * apply when mitten joins a channel; the per-kind defaults apply to every person with no switch
+ * of their own.
+ */
+export interface AccessSettingValues {
+  newChannelsOn: boolean
+  sharedChannelsOn: boolean
+  membersMayTrack: boolean
+  guestsMayTrack: boolean
+  externalMayTrack: boolean
+  dmAdminsOnApproval: boolean
+}
+
+/** The values with no row saved yet: guests, other organizations and shared channels start off. */
+export const DEFAULT_ACCESS_SETTINGS: AccessSettingValues = {
+  newChannelsOn: true,
+  sharedChannelsOn: false,
+  membersMayTrack: true,
+  guestsMayTrack: false,
+  externalMayTrack: false,
+  dmAdminsOnApproval: true,
+}
+
 /** What the bot says about itself: version, the URLs hosts must be configured with, and whether it is paused. */
 export interface BotStatus {
   version: string

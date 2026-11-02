@@ -1,3 +1,4 @@
+jest.mock("@/services/admin/admins", () => ({ noteAdminSeen: jest.fn() }))
 import { ADMIN_JWT_AUDIENCE } from "@mitten/wire"
 import type express from "express"
 import { SignJWT } from "jose"

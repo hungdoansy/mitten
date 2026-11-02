@@ -147,3 +147,111 @@ model BotPause {
 
   @@map("bot_pause")
 }
+
+// The console's access settings; at most one row, id 1. No row means every default below.
+// `version` goes up on each save, so two admins saving at once cannot overwrite each other.
+model AccessSettings {
+  id                 Int      @id @default(1)
+  newChannelsOn      Boolean  @default(true) @map("new_channels_on")
+  sharedChannelsOn   Boolean  @default(false) @map("shared_channels_on")
+  membersMayTrack    Boolean  @default(true) @map("members_may_track")
+  guestsMayTrack     Boolean  @default(false) @map("guests_may_track")
+  externalMayTrack   Boolean  @default(false) @map("external_may_track")
+  dmAdminsOnApproval Boolean  @default(true) @map("dm_admins_on_approval")
+  version            Int      @default(0)
+  updatedByEmail     String?  @map("updated_by_email")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("access_settings")
+}
+
+// A channel mitten is in, or was. `enabled` is set once when mitten joins, from the defaults at
+// that moment, and after that only by an admin or by the channel becoming shared.
+model SlackChannel {
+  channelId       String    @id @map("channel_id")
+  name            String?
+  isPrivate       Boolean   @default(false) @map("is_private")
+  isShared        Boolean   @default(false) @map("is_shared")
+  enabled         Boolean
+  waiting         Boolean   @default(false) // started off and no admin has acted on it yet
+  memberOfChannel Boolean   @default(true) @map("member_of_channel")
+  enabledByEmail  String?   @map("enabled_by_email") // the last admin to switch it
+  joinedAt        DateTime  @default(now()) @map("joined_at") @db.Timestamptz(6)
+  lastActivityAt  DateTime? @map("last_activity_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("slack_channels")
+}
+
+enum SlackUserKind {
+  MEMBER
+  GUEST
+  EXTERNAL
+
+  @@map("slack_user_kind")
+}
+
+// A Slack user who has done anything with mitten, a refused attempt included
+model SlackUser {
+  slackUserId     String        @id @map("slack_user_id")
+  teamId          String?       @map("team_id")
+  name            String?
+  avatarUrl       String?       @map("avatar_url")
+  kind            SlackUserKind
+  mayTrack        Boolean?      @map("may_track") // null: the settings default for `kind`
+  mayTrackByEmail String?       @map("may_track_by_email")
+  mayTrackAt      DateTime?     @map("may_track_at") @db.Timestamptz(6)
+  refusedAt       DateTime?     @map("refused_at") @db.Timestamptz(6) // the last refusal
+  firstSeenAt     DateTime      @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastActiveAt    DateTime      @default(now()) @map("last_active_at") @db.Timestamptz(6)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  activities UserActivity[]
+
+  @@index([lastActiveAt])
+  @@map("slack_users")
+}
+
+enum UserActivityKind {
+  TRACKED
+  UNTRACKED
+  REFUSED
+  LINKED
+  UNLINKED
+  COMMAND
+  SWITCH_CHANGED
+
+  @@map("user_activity_kind")
+}
+
+// One thing a Slack user did with mitten, or an admin did to them; kept 90 days
+model UserActivity {
+  id          Int              @id @default(autoincrement())
+  slackUserId String           @map("slack_user_id")
+  kind        UserActivityKind
+  channelId   String?          @map("channel_id")
+  prUrl       String?          @map("pr_url")
+  detail      String? // a refusal's reason, a command's verb, a provider, an admin's email
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user SlackUser @relation(fields: [slackUserId], references: [slackUserId], onDelete: Cascade)
+
+  @@index([slackUserId, createdAt])
+  @@index([createdAt])
+  @@map("user_activities")
+}
+
+// A console admin's Slack account, learned from their signed-in requests to /admin
+model ConsoleAdmin {
+  email       String   @id
+  slackUserId String   @map("slack_user_id")
+  lastSeenAt  DateTime @map("last_seen_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("console_admins")
+}
