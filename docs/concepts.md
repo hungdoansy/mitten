@@ -26,7 +26,7 @@ that thread, and the stray post is deleted.
 ## Trigger
 
 One of the three ways a link becomes a tracking: a message asking for review in a channel mitten
-has joined, a `:mitten:` reaction on a top-level message, or the *Track PRs* message shortcut. All
+is in and on in, a `:mitten:` reaction on a top-level message, or the *Track PRs* message shortcut. All
 three run `handleReviewMessage`.
 
 ## Participant
@@ -72,7 +72,8 @@ A notice is what to say in a channel, never how Slack shows it (`Notice`,
 `apps/bot/src/services/outbox/types.ts`): a git `event`, a participant `joined`, the `tracked` and
 `untracked` replies, or a root-message `reaction` badge. Each channel has its own outbox, the Bull
 queue `slack-channel-{id}`, whose worker (`deliverNotice`, `services/outbox/worker.ts`) renders one
-notice at a time with `renderNotice` and sends it through `slackSender`.
+notice at a time with `renderNotice` and sends it through `slackSender`. A notice is dropped, not
+held, while mitten is paused or off in that channel.
 
 ## Delivered marker
 
@@ -89,3 +90,24 @@ OAuth. It lets mitten write the user as a Slack mention in threads, tag them whe
 @-mentions them on the host, and cc them on reviews and comments on PRs they authored; tracking
 never needs one. A
 user without one is offered a link once per provider (the link nudge).
+
+## Channel on or off
+
+Whether mitten works in a channel (`SlackChannel.enabled`, `apps/bot/src/services/channels.ts`).
+Off, nothing is tracked there and its notices are dropped by the outbox worker. A channel takes the
+console's default for new or shared channels when mitten joins it, and changes only when an admin
+switches it or it becomes shared. *Waiting* means it started off and no admin has acted on it.
+
+## Kind, switch and default
+
+A person's **kind** is what Slack says they are to this workspace: a full member, a guest, or
+someone from another organization (`SlackUser.kind`, read on every tracking attempt). Whether they
+may track is their **switch** when an admin set one (`SlackUser.mayTrack`), otherwise the console's
+**default** for their kind (`services/access.ts`). Someone who may not track can still untrack what
+they started.
+
+## Approval
+
+A channel that starts off, or a guest or someone from another organization who is refused, waits
+for an admin. Admins get one Slack DM about each (`services/approvals.ts`), and the console's
+sidebar counts them.

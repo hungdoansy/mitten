@@ -19,8 +19,10 @@ including GitHub Enterprise Server and self-managed GitLab.
 The full picture, with diagrams: [docs/architecture.html](docs/architecture.html).
 
 mitten reads PRs with its own GitHub App or GitLab token, so a tracked private PR is visible to
-everyone in the channel. Guests and channels shared with other organizations cannot start
-tracking; see [who sees what](docs/deployment.md#who-sees-what).
+everyone in the channel. Admins choose, from the console, which channels mitten works in and who
+can track: by default full members can, guests and people from other organizations cannot, and
+channels shared with other organizations start off. See
+[who sees what](docs/deployment.md#who-sees-what).
 
 ## Quickstart
 
@@ -38,7 +40,7 @@ workspace and on the GitHub organization or GitLab group.
    ```
 
    Fill in Slack and `BASE_URL`, and uncomment and fill in your provider(s); the table below lists
-   every variable.
+   every variable the bot needs; the console's are under [admin console](docs/console.md#set-it-up).
 4. **Start** mitten, Postgres and Redis. Migrations run first, on their own:
 
    ```bash
@@ -79,6 +81,7 @@ malformed value.
 | `PORT` | no | `7060` | The HTTP port, 1–65535 |
 | `NODE_ENV` | no | `development` | `production` logs JSON; the image and compose set it |
 | `APP_ENV` | no | `development` | The deployment tier (`development`, `staging`, `production`) reported in logs |
+| `CONSOLE_URL` | no | | The admin console's public URL, so the approval DMs mitten sends admins link to the page that acts on them |
 | `LOG_LEVEL` | no | `info` | Winston log level: `error`, `warn`, `info`, `http`, `verbose`, `debug` or `silly`; `debug` also logs each Prisma query |
 
 Where each GitHub value is on the App's page, and setup gotchas: [GitHub setup notes](docs/github-app-setup.md#setup-notes).
@@ -88,7 +91,8 @@ Queue concurrency, retries and rate-limit spacing are constants in
 
 The optional [admin console](docs/console.md) adds `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`,
 `CONSOLE_SESSION_SECRET`, `SLACK_TEAM_ID` and `BOT_URL`, plus `CONSOLE_API_SECRET` and
-`CONSOLE_ADMIN_EMAILS`, which the bot reads too.
+`CONSOLE_ADMIN_EMAILS`, which the bot reads too, and an optional `CONSOLE_URL` on the bot for the
+links in its approval DMs.
 
 ## Commands
 

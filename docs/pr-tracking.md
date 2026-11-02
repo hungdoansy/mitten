@@ -30,9 +30,11 @@ GitLab token cannot see that repository; ask whoever runs mitten. If mitten inst
 private note that it **isn't set up** for a host, that provider is not configured on this
 deployment; a message whose only links are on such hosts gets no confirmation.
 
-Guest accounts cannot start tracking, and nobody can in a channel shared with another
-organization: mitten posts what its own token can read, which would show private PRs to people
-outside the team. mitten sends a private note saying so. See
+Nothing is tracked in a channel mitten is off in (an admin turned it off, or it became shared with
+another organization), or for someone tracking is off for. By default, guests and people from other organizations cannot track, and channels shared with
+other organizations start off: mitten posts what its own token can read, which would show private
+PRs to people outside the team. You get a private note the first time, not on every try; the App
+Home tab says whether you can track. You can always stop tracking PRs you started yourself. See
 [who sees what](deployment.md#who-sees-what).
 
 ## What gets posted

@@ -93,7 +93,7 @@
       <ul>
         <li>Images on GHCR; Slack app from a manifest</li>
         <li>A one-shot migration runs before the bot</li>
-        <li>Optional admin console: health, queues, tracked PRs, links, usage, setup; it reads and acts only through the bot's <code>/admin</code> API, and can pause the bot</li>
+        <li>Optional admin console: health, queues, tracked PRs, channels and users (turn mitten on or off per channel and per person), settings, links, usage, setup; it reads and acts only through the bot's <code>/admin</code> API, and can pause the bot</li>
       </ul>
     </div>
   </div>
@@ -584,7 +584,7 @@ interface ProviderAdapter {
           <li>Bad signature or token → 401, nothing enqueued</li>
           <li>Slack error → Bull retries the notice; the mark prevents double posts</li>
           <li>Rate limit: loop to reserve a slot, never check-then-sleep once</li>
-          <li>Paused → every notice is dropped, never replayed</li>
+          <li>Paused, or mitten off in that channel → every notice is dropped, never replayed</li>
         </ul>
       </div>
     </div>
@@ -672,7 +672,7 @@ interface ProviderAdapter {
         <text x="840" y="108" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Outbox worker</text>
         <text x="840" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deliverNotice</text>
         <line x1="756" y1="140" x2="924" y2="140" stroke="rgba(235,108,54,0.30)" stroke-width="0.8"/>
-        <text x="760" y="168" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">1  paused? drop</text>
+        <text x="760" y="168" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">1  paused, or channel off? drop</text>
         <text x="760" y="208" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">2  delivered? skip</text>
         <text x="760" y="248" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">3  renderNotice</text>
         <text x="760" y="288" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace">4  wait for the slot</text>
@@ -747,11 +747,11 @@ interface ProviderAdapter {
   <section id="tracking">
     <p class="section-eyebrow">05 · Slack-side path</p>
     <h2>How a link becomes a tracked thread</h2>
-    <p class="lede">Any of three triggers runs the same path. Every adapter gets a chance to claim the links in the message; a link whose host has no configured provider gets an ephemeral hint rather than silence.</p>
+    <p class="lede">Any of three triggers runs the same path. Every adapter gets a chance to claim the links in the message; a link whose host has no configured provider gets an ephemeral hint rather than silence. Then the access check: mitten must be on in the channel, and the person must be allowed to track, by their own switch or the console's default for their kind.</p>
     <div class="diagram-container">
-      <svg viewBox="0 0 1120 784" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-tracking-title arch-tracking-desc">
+      <svg viewBox="0 0 1120 920" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-tracking-title arch-tracking-desc">
         <title id="arch-tracking-title">Tracking a PR or MR from Slack</title>
-        <desc id="arch-tracking-desc">Flowchart showing a link post, mitten reaction or track shortcut leading to link matching; messages with no links are ignored, links for an unconfigured provider get an ephemeral hint, and otherwise mitten fetches the PR snapshot, upserts a tracking row and queues the acknowledgment in the channel outbox, after which events flow in.</desc>
+        <desc id="arch-tracking-desc">Flowchart showing a link post, mitten reaction or track shortcut leading to link matching; messages with no links are ignored, links for an unconfigured provider get an ephemeral hint, a channel mitten is off in or a person who may not track is told once and stopped, and otherwise mitten fetches the PR snapshot, upserts a tracking row and queues the acknowledgment in the channel outbox, after which events flow in.</desc>
         <defs>
           <marker id="f-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
           <marker id="f-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
@@ -766,8 +766,11 @@ interface ProviderAdapter {
         <line x1="560" y1="292" x2="560" y2="332" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
         <line x1="640" y1="380" x2="760" y2="380" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
         <line x1="560" y1="428" x2="560" y2="468" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
-        <line x1="560" y1="532" x2="560" y2="572" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
-        <line x1="560" y1="636" x2="560" y2="676" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="560" y1="668" x2="560" y2="708" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="560" y1="772" x2="560" y2="812" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+
+        <line x1="640" y1="516" x2="760" y2="516" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
+        <line x1="560" y1="564" x2="560" y2="604" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#f-arrow)"/>
 
         <!-- labels -->
         <rect x="688" y="224" width="24" height="12" rx="2" fill="#f5f5f5"/>
@@ -778,6 +781,11 @@ interface ProviderAdapter {
         <text x="700" y="369" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
         <rect x="568" y="442" width="28" height="12" rx="2" fill="#f5f5f5"/>
         <text x="582" y="451" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+
+        <rect x="688" y="496" width="24" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="700" y="505" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+        <rect x="568" y="578" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="582" y="587" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
 
         <!-- start -->
         <rect x="400" y="32" width="320" height="48" rx="20" fill="#f5f5f5"/>
@@ -810,34 +818,46 @@ interface ProviderAdapter {
         <rect x="760" y="356" width="200" height="48" rx="20" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
         <text x="860" y="384" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Ephemeral hint, stop</text>
 
+        <!-- decision 3: access -->
+        <polygon points="560,468 640,516 560,564 480,516" fill="#f5f5f5"/>
+        <polygon points="560,468 640,516 560,564 480,516" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="512" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">May track here?</text>
+        <text x="560" y="526" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">channel on · person</text>
+
+        <!-- end: refused -->
+        <rect x="760" y="492" width="240" height="48" rx="20" fill="#f5f5f5"/>
+        <rect x="760" y="492" width="240" height="48" rx="20" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+        <text x="880" y="514" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Note once, stop</text>
+        <text x="880" y="528" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">first refusal of a guest DMs admins</text>
+
         <!-- step: snapshot + upsert -->
-        <rect x="440" y="468" width="240" height="64" rx="6" fill="#f5f5f5"/>
-        <rect x="440" y="468" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <text x="560" y="496" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Snapshot + upsert</text>
-        <text x="560" y="512" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">getPr(ref) · PRTracking</text>
+        <rect x="440" y="604" width="240" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="440" y="604" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="632" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Snapshot + upsert</text>
+        <text x="560" y="648" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">getPr(ref) · PRTracking</text>
 
         <!-- step: ack -->
-        <rect x="440" y="572" width="240" height="64" rx="6" fill="#f5f5f5"/>
-        <rect x="440" y="572" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <text x="560" y="600" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Queue the ack</text>
-        <text x="560" y="616" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">tracked notice · outbox (04)</text>
+        <rect x="440" y="708" width="240" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="440" y="708" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="560" y="736" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Queue the ack</text>
+        <text x="560" y="752" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">tracked notice · outbox (04)</text>
 
         <!-- end: tracked (focal) -->
-        <rect x="440" y="676" width="240" height="48" rx="20" fill="#f5f5f5"/>
-        <rect x="440" y="676" width="240" height="48" rx="20" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
-        <text x="560" y="704" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tracked: events flow in (03)</text>
+        <rect x="440" y="812" width="240" height="48" rx="20" fill="#f5f5f5"/>
+        <rect x="440" y="812" width="240" height="48" rx="20" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+        <text x="560" y="840" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tracked: events flow in (03)</text>
 
         <!-- legend -->
-        <line x1="40" y1="740" x2="1080" y2="740" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-        <text x="40" y="768" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
-        <rect x="120" y="758" width="28" height="12" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399"/>
-        <text x="156" y="768" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">start / end</text>
-        <rect x="236" y="758" width="20" height="12" rx="2" fill="#ffffff" stroke="#2d3142"/>
-        <text x="264" y="768" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">step</text>
-        <polygon points="324,756 336,764 324,772 312,764" fill="#ffffff" stroke="#2d3142"/>
-        <text x="344" y="768" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">decision</text>
-        <rect x="408" y="758" width="28" height="12" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
-        <text x="444" y="768" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">tracked</text>
+        <line x1="40" y1="876" x2="1080" y2="876" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="904" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="120" y="894" width="28" height="12" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399"/>
+        <text x="156" y="904" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">start / end</text>
+        <rect x="236" y="894" width="20" height="12" rx="2" fill="#ffffff" stroke="#2d3142"/>
+        <text x="264" y="904" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">step</text>
+        <polygon points="324,892 336,900 324,908 312,900" fill="#ffffff" stroke="#2d3142"/>
+        <text x="344" y="904" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">decision</text>
+        <rect x="408" y="894" width="28" height="12" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+        <text x="444" y="904" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">tracked</text>
       </svg>
     </div>
     <div class="cards c3">
@@ -845,7 +865,7 @@ interface ProviderAdapter {
         <p class="eyebrow">Triggers</p>
         <div class="card-header"><span class="card-dot ink"></span><h3>Three ways in</h3></div>
         <ul>
-          <li>A top-level message with a link and the word "review", in a channel mitten has joined</li>
+          <li>A top-level message with a link and the word "review", in a channel mitten is on in</li>
           <li>A <code>:mitten:</code> reaction on an older message (custom emoji shipped in <code>assets/</code>)</li>
           <li>The Track message shortcut</li>
         </ul>
@@ -865,6 +885,7 @@ interface ProviderAdapter {
         <ul>
           <li>Untrack shortcut, or <code>@mitten untrack</code> in the thread</li>
           <li>Sets <code>status = STOPPED</code> at once; the webhook lookup skips it</li>
+          <li>Where someone may not track, or mitten is off in the channel, only the PRs they started</li>
           <li>The 🛑 confirmation goes through the outbox, one per thread</li>
           <li>Rows are kept, not deleted, for audit</li>
         </ul>
@@ -876,7 +897,7 @@ interface ProviderAdapter {
   <section id="data">
     <p class="section-eyebrow">06 · Data model</p>
     <h2>Three core tables, all provider-neutral</h2>
-    <p class="lede">A PR is identified by <code>provider + host + repoPath + number</code>. <code>repoPath</code> replaces <code>owner/repo</code> because GitLab paths nest (<code>group/sub/project</code>), and it is stored lowercase so a lookup never misses on casing. The console adds two more tables, <code>console_audit_entries</code> for its audit log and <code>bot_pause</code> for the pause switch.</p>
+    <p class="lede">A PR is identified by <code>provider + host + repoPath + number</code>. <code>repoPath</code> replaces <code>owner/repo</code> because GitLab paths nest (<code>group/sub/project</code>), and it is stored lowercase so a lookup never misses on casing. The console adds more: <code>console_audit_entries</code> for its audit log, <code>bot_pause</code> for the pause switch, and for access <code>access_settings</code>, <code>slack_channels</code>, <code>slack_users</code>, <code>user_activities</code> and <code>console_admins</code>.</p>
     <div class="diagram-container">
       <svg viewBox="0 0 1120 384" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-data-title arch-data-desc">
         <title id="arch-data-title">mitten data model</title>
@@ -975,6 +996,7 @@ interface ProviderAdapter {
           <li><code>tracked_prs:{provider}:{host}:{repoPath}:{number}:{version}</code>: lookup cache, versioned through <code>cache_version:tracked_prs</code></li>
           <li><code>thread_participants:{channelId}:{messageTs}</code>: who has posted in a thread, for "joined the thread"; 180-day TTL</li>
           <li><code>delivery_lock:{messageKey}</code>: short lock around one post · <code>oauth_state:{nonce}</code>: single-use linking state · <code>link_nudged:{provider}:{slackUserId}</code>: one nudge per user</li>
+          <li><code>channel_off_noted:{channelId}:{slackUserId}</code>, <code>user_off_noted:{slackUserId}</code>: who was told mitten is off for them · <code>approval_dm:{subject}</code>: admins told once · <code>channel_touch:</code>, <code>user_touch:</code>, <code>console_admin_seen:</code>: once-a-minute write throttles</li>
         </ul>
       </div>
       <div class="card">
@@ -1147,7 +1169,7 @@ interface ProviderAdapter {
           <li><code>GITHUB_APP_ID</code>, <code>GITHUB_PRIVATE_KEY</code>, <code>GITHUB_WEBHOOK_SECRET</code>, opt. <code>GITHUB_BASE_URL</code>, <code>GITHUB_CLIENT_*</code></li>
           <li><code>GITLAB_TOKEN</code>, <code>GITLAB_WEBHOOK_SECRET</code>, opt. <code>GITLAB_BASE_URL</code>, <code>GITLAB_CLIENT_*</code></li>
           <li><code>DATABASE_URL</code>, <code>REDIS_URL</code>, <code>BASE_URL</code>; <code>ENCRYPTION_KEY</code> when any linking is on</li>
-          <li>Console: <code>SLACK_CLIENT_*</code>, <code>CONSOLE_SESSION_SECRET</code>, <code>SLACK_TEAM_ID</code>, <code>BOT_URL</code>; on both: <code>CONSOLE_API_SECRET</code>, <code>CONSOLE_ADMIN_EMAILS</code></li>
+          <li>Console: <code>SLACK_CLIENT_*</code>, <code>CONSOLE_SESSION_SECRET</code>, <code>SLACK_TEAM_ID</code>, <code>BOT_URL</code>; on the bot, opt. <code>CONSOLE_URL</code>; on both: <code>CONSOLE_API_SECRET</code>, <code>CONSOLE_ADMIN_EMAILS</code></li>
         </ul>
       </div>
       <div class="card">

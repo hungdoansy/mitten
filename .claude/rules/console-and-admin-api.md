@@ -6,6 +6,8 @@ paths:
   - "apps/bot/src/services/pause.ts"
   - "apps/bot/src/services/slack/pause-gate.ts"
   - "apps/bot/src/services/slack/untrack.ts"
+  - "apps/bot/src/services/access-settings.ts"
+  - "apps/bot/src/services/slack-users.ts"
   - "packages/wire/**"
 ---
 
@@ -53,6 +55,17 @@ reversing one is the owner's call. The operator's view is [docs/console.md](../.
   lock.** Two stores drift, and Redis can evict the key and silently resume. Pause (an upsert that
   keeps the first pauser) and resume (a delete) are idempotent and there is no toggle, so concurrent
   clicks cannot conflict.
+
+## Access writes
+
+- **Settings save as one versioned write.** The console sends every setting with the `version` it
+  loaded; the bot refuses a stale version (`AccessSettingsService.save`) instead of overwriting, and
+  writes one audit entry per changed setting. The console shows a review of every change, from
+  `describeChanges` (`apps/console/src/app/(admin)/settings/describe-changes.ts`), before it saves.
+- **A channel or person switch is stored where Slack's side reads it.** The console's routes call
+  `setChannelOn` (`services/channels.ts`) and `setPersonMayTrack` (`services/access.ts`); Slack's
+  side reads the same switches through `isChannelOn` and `personAccess`. The audit entry is written
+  by `services/admin/access.ts`; a person's switch also lands on their activity.
 
 ## `@mitten/wire`
 

@@ -24,7 +24,7 @@ Ask one question of any setting: **would two deployments ever hold different val
 
 - **Yes: it is env.** Credentials and keys, the database and Redis URLs, and the facts that
   describe one deployment: `PORT`, `NODE_ENV`, `APP_ENV`, `LOG_LEVEL`, `BASE_URL`, the console's
-  `BOT_URL`, `SLACK_TEAM_ID` and `CONSOLE_ADMIN_EMAILS`. The provider groups (`GITHUB_*`,
+  `BOT_URL`, `SLACK_TEAM_ID`, `CONSOLE_ADMIN_EMAILS` and the bot's `CONSOLE_URL`. The provider groups (`GITHUB_*`,
   `GITLAB_*`) count too: a deployment talks to the hosts it holds credentials for.
 - **No: it is a literal in code.** Queue concurrency and retries (`config.queue`), channel spacing
   and the longest wait (`config.rateLimit`), the shutdown drain timeout
@@ -56,6 +56,11 @@ nobody builds them again without meaning to.
   only for that round trip.
 - **Settings changed at runtime** from a Redis-backed registry that a slash command could edit. The
   running bot no longer matched its source, so reading the code stopped telling you what it did.
+
+What admins decide about their own workspace is a third thing, neither env nor code: the pause
+switch (`bot_pause`) and the access settings (`access_settings`, with the channel and person
+switches beside it). These are data an admin changes from the console, one versioned Postgres row
+each, every change audited; the code still says what each value does. Tuning knobs never go there.
 
 If one deployment truly needs a different value, make that single value env, with a schema line.
 Do not add a tier.

@@ -6,8 +6,8 @@
 # scopes here breaks Install to Workspace, which cannot mix them with bot scopes.
 #
 # Scopes follow the Web API methods the code calls; apps/bot/src/services/slack/manifest.test.ts
-# fails when a new call, event or shortcut is not covered here. Changing a scope does nothing
-# until the app is reinstalled to the workspace.
+# fails when a new call, event or shortcut is not covered here. Changing a scope or an event does
+# nothing until the app is reinstalled to the workspace.
 display_information:
   name: mitten
   description: Syncs GitHub pull requests and GitLab merge requests into Slack threads.

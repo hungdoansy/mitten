@@ -58,8 +58,8 @@ POST /webhooks/{provider} -> adapter.verifyWebhook -> enqueue the raw delivery (
 ```
 
 Slack commands, shortcuts and the console's `/admin` call the same services; their thread posts
-(tracking acks, untrack confirmations) go through the same outbox. Only replies to the person who
-asked go straight through `slackSender`.
+(tracking acks, untrack confirmations) go through the same outbox. Only messages to one person go
+straight through `slackSender`: replies to whoever asked, and the access DMs (`services/approvals.ts`).
 
 ## Gotchas
 

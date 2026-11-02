@@ -1,6 +1,9 @@
 ---
 paths:
   - "apps/bot/src/services/slack/**"
+  - "apps/bot/src/services/access.ts"
+  - "apps/bot/src/services/channels.ts"
+  - "apps/bot/src/services/approvals.ts"
   - "apps/bot/src/services/rate-limiter.ts"
   - "apps/bot/src/utils/formatters.ts"
 ---
@@ -41,7 +44,9 @@ direct `chat.*`, `reactions.*`, `views.*` or `conversations.open` call anywhere 
 retries twice and honors Slack's `Retry-After`; never raise the retries back toward the SDK's
 default, which can hold a queue worker for half an hour.
 
-- **A reply to the person who asked** (an ephemeral, App Home, a DM) calls `slackSender` at once.
+- **A message to one person** calls `slackSender` at once: a reply to whoever asked (an ephemeral,
+  App Home, a DM), and the access DMs to admins or to someone turned back on
+  (`services/approvals.ts`).
 - **A post into a channel or thread** is a notice queued through `enqueueNotice`
   (`services/outbox`), never a direct `slackSender.post`. Its Slack layout lives in `renderNotice`
   (`services/slack/render.ts`); producers never build blocks. See
@@ -70,13 +75,13 @@ from other organizations). A refusal goes through `recordRefusal` or `noteChanne
 the person once. A new tracking entry point passes `requester` (who asked) when it differs from the
 message's author, and never creates a tracking around these checks.
 
-Every Slack untrack asks `untrackLimit` (`services/access.ts`): where the person may not track, it
-narrows the untrack to the trackings they started. The console's Stop is an admin action and is not
+Every Slack untrack asks `untrackLimit` (`services/access.ts`): where the person may not track, or
+mitten is off in the channel, it narrows the untrack to the trackings they started. The console's Stop is an admin action and is not
 narrowed.
 
 ## Scopes
 
 `slack-app-manifest.yml` declares every scope, event and shortcut. `services/slack/__tests__/manifest.test.ts`
 fails when code calls a Web API method, registers an event or uses a shortcut id the manifest does
-not cover: add the scope there and to the test's method table. A scope change needs the app
-reinstalled before the token carries it.
+not cover: add the scope there and to the test's method table. A scope or event change needs the
+app reinstalled before it takes effect.

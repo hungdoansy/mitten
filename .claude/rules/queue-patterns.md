@@ -27,9 +27,9 @@ dedupes.
 **Stage 2 (outbox).** Every channel or thread post mitten makes is a notice
 (`services/outbox/types.ts`): `event`, `joined`, `tracked`, `untracked` or `reaction`. Producers
 call `enqueueNotice` (`services/outbox/index.ts`): the git stage, `untrack()`, the tracking handler.
-`deliverNotice` (`services/outbox/worker.ts`) drops the job while paused, renders it with
-`renderNotice` (`services/slack/render.ts`), waits for the channel's slot and posts through
-`slackSender`. One queue per channel, one job at a time, keeps a thread's posts in order and
+`deliverNotice` (`services/outbox/worker.ts`) drops the job while paused or while mitten is off in
+the channel, renders it with `renderNotice` (`services/slack/render.ts`), waits for the channel's
+slot and posts through `slackSender`. One queue per channel, one job at a time, keeps a thread's posts in order and
 paces each channel on its own; one flat queue would let a busy channel hold up the rest and race
 posts in a thread.
 

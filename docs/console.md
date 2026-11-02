@@ -10,9 +10,13 @@ action goes through it too; the console has no database, Redis or bot token of i
 | **Health** | Postgres, Redis, Slack and bot checks; when each host's webhook last arrived or was rejected; every queue's counts; the newest failed jobs with Bull's reason | Pause or resume mitten; retry a failed job, or every failed job in a queue |
 | **Pull requests** | Every tracking. Search by repository, PR link, `owner/repo#12`, PR number, channel, or who tracked it (Slack name or id); filter by provider, channel, status, *quiet* (nothing posted for 14 days) and *merged or closed* (from the last host check) | Stop one or all filtered trackings; check every tracked PR against GitHub and GitLab |
 | **Pull request** (one tracking) | Where it posts, who tracked it, and a timeline of every post, with errors | Stop tracking |
-| **Linked accounts** | Who linked which GitHub or GitLab account; search by git username or Slack name, filter by provider | Unlink, revoking the token at the host |
+| **Channels** | Every channel mitten is or was in, waiting ones first: on, off or waiting for an admin, private or shared, tracked PRs, last activity | Turn mitten on or off in a channel |
+| **Users** | Everyone who used mitten or tried to, refused people first: member, guest or other organization, whether they can track and why, linked accounts, PRs tracking; filter by kind, on or off, refused | |
+| **User** (one person) | Their switch and where it comes from, linked accounts, the PRs they started, 90 days of activity | Turn tracking on or off for them, or reset to the default |
+| **Linked accounts** | Who linked which GitHub or GitLab account (each linking to its profile); search by git username or Slack name, filter by provider | Unlink, revoking the token at the host |
 | **Usage** | New trackings per week, posts per day, busiest repositories and channels, what gets posted | |
 | **Audit log** | Every action taken here: who, on what, and the bot's answer; filter by action, admin and outcome | |
+| **Settings** | The access defaults: new channels, shared channels, who can track by kind, approval DMs | Change them, after a review of what each change does |
 | **Setup** | A checklist of what works, and the webhook, callback and Slack URLs to paste into each host | |
 
 Every list shows which rows it holds (`1–10 of 120`), a button per page (`1 … 4 5 6 … 12`), and
@@ -45,8 +49,10 @@ Admins sign in with Slack. Only people in your workspace whose verified Slack em
    | `CONSOLE_SESSION_SECRET` | `openssl rand -hex 32` (at least 32 characters); signs the session cookie. Never reuse `ENCRYPTION_KEY` |
    | `SLACK_TEAM_ID` | the workspace id, `T…` (in the workspace's URL at `app.slack.com/client/T…`) |
    | `CONSOLE_ADMIN_EMAILS` | comma-separated admin emails |
+   | `CONSOLE_URL` | optional, **on the bot**: the console's public URL, so the approval DMs mitten sends admins link to the page that acts on them |
 
-   The bot reads `CONSOLE_API_SECRET` and `CONSOLE_ADMIN_EMAILS` too, and restarts to pick them up.
+   The bot reads `CONSOLE_API_SECRET` and `CONSOLE_ADMIN_EMAILS` too, and `CONSOLE_URL` alone, and
+   restarts to pick them up.
    Without the secret its `/admin` API answers 404 to everything, so a bot run without a console
    exposes nothing new. With `SLACK_TEAM_ID` or `CONSOLE_ADMIN_EMAILS` unset, nobody can sign in.
 
@@ -75,8 +81,8 @@ pnpm dev:console
 
 Then open <http://localhost:7061>. The console reads the same root `.env` as the bot
 (`next.config.ts` loads `../../.env`) and reads it only at start, so restart `pnpm dev:console`
-after editing it, and restart the bot too when `CONSOLE_API_SECRET` or `CONSOLE_ADMIN_EMAILS`
-changed. Locally `BOT_URL` is `http://localhost:7060`.
+after editing it, and restart the bot too when `CONSOLE_API_SECRET`, `CONSOLE_ADMIN_EMAILS` or
+`CONSOLE_URL` changed. Locally `BOT_URL` is `http://localhost:7060`.
 
 Sign-in redirects back to whatever host the console was opened on, at
 `/api/auth/slack/callback`, and that URL must be in the Slack app's redirect URLs. Try
@@ -138,11 +144,31 @@ five seconds:
 - queued posts, reactions and webhooks are dropped;
 - `/mitten` and the message shortcuts answer that mitten is paused; pasted links, mentions and
   reactions are ignored;
-- the App Home tab shows a banner.
+- the App Home tab shows a banner;
+- a channel mitten joins, or one that becomes shared, is still recorded, so it starts off when it
+  should; the inviter's note and the admins' DMs about it are not sent.
 
 Nothing that arrives while paused is replayed on **Resume**: the next event after it posts as usual.
 The switch is one row in Postgres (`bot_pause`), so a restart or a Redis eviction never resumes it on
 its own. Both buttons go in the audit log.
+
+## Channels, users and settings
+
+Who may use mitten where is decided here; [who sees what](deployment.md#who-sees-what) has the
+defaults and why.
+
+- **Settings** save together. Editing marks a setting as changed; **Save changes** opens a review
+  of each change with what it will do (how many people a default reaches, whether channels mitten
+  is in change), and nothing saves until it is confirmed. A save is refused, not written over,
+  when another admin saved first. Each changed setting writes an audit entry.
+- **A channel default applies when mitten joins a channel**; it never changes a channel mitten is
+  already in. **A default for a kind of person applies at once** to everyone with no switch of
+  their own.
+- **Channels** and **Users** in the sidebar show a count of what waits for an admin: channels that
+  started off, and refused people with no switch yet.
+- People are recorded the first time they track, untrack, are refused, run a command or link an
+  account; opening App Home records nobody. Their activity is kept 90 days.
+- With `CONSOLE_URL` set on the bot, the approval DMs mitten sends admins link to these pages.
 
 ## Access, and taking it away
 

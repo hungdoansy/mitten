@@ -70,27 +70,32 @@ listens to an event, that the manifest does not cover.
 | --- | --- |
 | `app_mentions:read` | `@mitten <command>` |
 | `channels:history`, `groups:history` | Reading messages with PR links in public and private channels |
-| `channels:read`, `groups:read` | Channel names and membership for `/mitten status` |
+| `channels:read`, `groups:read` | Channel names and membership for `/mitten status`; the channels mitten is in, and the events for mitten joining or leaving a channel and a channel becoming shared, which keep the console's **Channels** page current |
 | `chat:write` | Posting in threads and replying ephemerally |
 | `chat:write.customize` | Posting a linked user's comments, reviews, merges and closes under their Slack name and avatar |
 | `commands` | `/mitten` |
-| `im:write` | The DM sent after linking an account |
+| `im:write` | The DM sent after linking an account, the approval DMs to admins, and the DM telling someone tracking was turned on for them |
 | `reactions:read` | The `:mitten:` reaction trigger |
 | `reactions:write` | The merged and closed badges on the root message |
-| `users:read` | mitten's own identity, so it never tracks its own posts; a linked user's Slack name and avatar; Slack names in the console |
+| `users:read` | mitten's own identity, so it never tracks its own posts; whether someone is a guest or from another organization; a linked user's Slack name and avatar; Slack names in the console |
 
 The app has no user scopes. Console sign-in asks for `openid` and `email` in its own flow; listed
 under **User Token Scopes** they make **Install to Workspace** fail with "Invalid permissions
 requested", because Slack will not grant them in the same flow as bot scopes.
 
-**A scope change does nothing until the app is reinstalled.** Slack keeps serving the token from the
-last install. After editing scopes, use **Install App → Reinstall to Workspace**.
+**A scope or event change does nothing until the app is reinstalled.** Slack keeps serving the
+token from the last install. After editing the manifest, use **Install App → Reinstall to
+Workspace**. Until an app made before the channel events (`member_joined_channel`,
+`member_left_channel`, `channel_shared`, `channel_unshared`) is reinstalled, mitten records a
+channel the first time someone uses it there, and reads whether it is shared each time.
 
 ## Troubleshooting
 
 - **Nothing happens in one channel.** Check that mitten is a member (`/mitten status` says so),
   and that the message is top-level, with the word "review" next to the link. See
-  [pr-tracking.md](pr-tracking.md).
+  [pr-tracking.md](pr-tracking.md). Then check the console: mitten may be off in that channel
+  (**Channels**), or the person may not be allowed to track (**Users**); either way they got one
+  private note saying so.
 - **Works in public channels, silent in private ones.** The private-channel event
   (`message.groups`) needs `groups:history`. Both are in the manifest; an app created by hand often
   lacks one, and Slack then delivers nothing and logs nothing.

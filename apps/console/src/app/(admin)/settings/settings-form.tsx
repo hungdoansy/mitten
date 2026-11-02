@@ -29,7 +29,7 @@ const HELP: Record<Field, string[]> = {
     "People from another company in a channel shared through Slack Connect. With this off, they are told tracking is off for them, and appear in Users for you to turn on.",
   ],
   dmAdminsOnApproval: [
-    "mitten sends a Slack DM to each admin when a channel is waiting to be turned on, and when a guest or someone from another organization is refused for the first time. One DM per channel or person, never repeated.",
+    "mitten sends a Slack DM to each admin when a channel is waiting to be turned on, and when a guest or someone from another organization is refused for the first time. One DM per channel or person, until an admin turns it on; none while mitten is paused.",
     "Only admins who have signed in to this console get it: mitten learns an admin's Slack account when they sign in.",
   ],
 }

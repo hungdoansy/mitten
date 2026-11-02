@@ -1,7 +1,7 @@
 # Regression checklist
 
 Every user-facing feature, as a step to try and what should happen. Run it before a release, or
-after a change to the area. Use a test workspace, a test repository, and a channel mitten is in;
+after a change to the area. Use a test workspace, a test repository, and a channel mitten is in and on in;
 where a step names a provider, repeat it on GitLab when the deployment has both.
 
 **When a feature ships, add its rows here in the same pull request.** The behavior behind each
@@ -19,8 +19,11 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] Track, untrack, then track the same message again → a second **✅ Now tracking**, not silence.
 - [ ] **⋯ More actions → Track PRs** on a thread reply with a link → tracked.
 - [ ] Link to a repo the App cannot see → tracked, confirmation says it **can't read** the PR.
-- [ ] A guest posts "review <link>" (or reacts, or uses the shortcut) → nothing tracked; private note says guests cannot track.
-- [ ] "review <link>" in a Slack Connect channel → nothing tracked; private note names shared channels.
+- [ ] A guest posts "review <link>" (or reacts, or uses the shortcut) → nothing tracked; one private note "A mitten admin has turned off tracking for you."; a second try → no note.
+- [ ] That guest appears first on **Users**, marked refused; each console admin who signed in gets one DM linking to them.
+- [ ] Turn the guest on in the console → they get a DM "A mitten admin turned on tracking for you. Paste a PR link to start."; their next link is tracked.
+- [ ] Turn a full member off → their link is not tracked, one private note; App Home says tracking is off for them.
+- [ ] A person tracking is off for runs `@mitten untrack` in a thread they started → stopped; in someone else's → "You can only stop PRs you started."
 - [ ] Link on a host this deployment has no provider for → private **isn't set up** note, no thread reply.
 - [ ] First PR from a provider you have not linked → one suggestion to link; not on the next.
 
@@ -128,3 +131,15 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] While paused: stop a PR from the console → it stops, but no 🛑 is posted, now or after **Resume**.
 - [ ] **Resume** → the next push posts; nothing from the pause is replayed; both appear in the audit log.
 - [ ] Pause, restart the bot → still paused.
+- [ ] While paused, invite mitten to a channel with new channels off → it shows **Waiting** on Channels; no note to the inviter, no admin DM.
+- [ ] **Settings** → change two settings → each marked "Changed, not saved"; **Save changes** → review lists both with what each does; **Back to editing** saves nothing; **Save 2 changes** → saved, two audit entries.
+- [ ] Settings: change a default for guests with 3 guests on Users → review says "3 guests without their own switch can now track PRs."
+- [ ] Settings: two tabs, save in one, then save in the other → "Another admin changed these settings. Reload…", nothing overwritten.
+- [ ] Settings: leave the page with an unsaved change → the browser asks first.
+- [ ] Settings: turn new channels off, invite mitten to a channel → it shows **Waiting** on Channels with a sidebar count; the inviter gets a private note; admins get one DM.
+- [ ] **Channels** → turn a channel off → a push on a PR tracked there posts nothing; a pasted link there gets one private note; turn it on → the next push posts, nothing replayed.
+- [ ] Share a channel with another organization → it turns off and waits; turning it on warns that the other organization will see posts.
+- [ ] Remove mitten from a channel → greyed out, "mitten is not in this channel", no switch.
+- [ ] **Users** → filter by kind, tracking and refused; a person's name opens their page; a git username opens its profile on the host.
+- [ ] **User** page → turn off, turn on, reset to default → the badge and the line under it say where the answer comes from; each is in the audit log and the person's activity.
+- [ ] User page: **PRs they started** → Pull requests filtered **Started by** that person.

@@ -54,14 +54,29 @@ pushes, comments and reviews are posted to the channel, and **everyone who can r
 sees them, whether or not they can open the repository.** Install the App only on repositories the
 workspace's members may read, or accept that tracking a private PR shares it with the channel.
 
-Full members of the workspace are trusted with that, as they are with anything else posted there.
-Two cases are refused, with a private note saying why:
+So admins decide, in the console, where mitten works and who can track. The defaults:
 
-- **Guests** (single- and multi-channel) cannot start tracking.
-- **Channels shared with another organization** (Slack Connect) cannot track at all.
+| | Starts |
+| --- | --- |
+| A channel mitten is invited to | on |
+| A channel shared with another organization (Slack Connect) | off, until an admin turns it on |
+| Full members | can track |
+| Guests (single- and multi-channel) | cannot track, until an admin turns them on |
+| People from other organizations | cannot track, until an admin turns them on |
 
-The check runs when tracking starts. A channel shared externally later keeps its existing
-trackings; untrack them there (`@mitten untrack`, or **Stop** in the console).
+Each default is a setting on the console's **Settings** page, and an admin can switch any one
+channel (**Channels**) or person (**Users**); a switch beats the default. When mitten is off in a
+channel, nothing is tracked there and its posts are dropped. When someone may not track, they are
+told once, privately. Either way, people can still stop the PRs they started.
+
+- **A channel that becomes shared** with another organization is turned off at once, whatever an
+  admin set: its audience changed. Its trackings stay; turn the channel back on to resume them, or
+  stop them from **Pull requests**.
+- **Approvals.** With **DM admins when something needs approval** on (the default), every console
+  admin who has signed in gets one Slack DM when a channel starts off and when a guest or someone
+  from another organization is refused. Set `CONSOLE_URL` on the bot so the DM links to the page
+  that acts on it.
+- Channels mitten was already in when this shipped started on.
 
 ## TLS
 
