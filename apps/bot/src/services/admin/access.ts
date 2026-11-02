@@ -192,7 +192,7 @@ async function userRows(users: UserRecord[], settings: AccessSettingValues): Pro
   const [links, started] = await Promise.all([
     prismaClient.accountLink.findMany({
       where: { slackUserId: { in: ids } },
-      select: { slackUserId: true, provider: true, username: true },
+      select: { slackUserId: true, provider: true, host: true, username: true },
     }),
     prismaClient.pRTracking.groupBy({
       by: ["createdByUserId"],
@@ -210,7 +210,7 @@ async function userRows(users: UserRecord[], settings: AccessSettingValues): Pro
     refusedAt: user.refusedAt?.getTime() ?? null,
     accounts: links
       .filter((link) => link.slackUserId === user.slackUserId)
-      .map(({ provider, username }) => ({ provider, username })),
+      .map(({ provider, host, username }) => ({ provider, host, username })),
     trackingNow: trackingNow.get(user.slackUserId) ?? 0,
     lastActiveAt: user.lastActiveAt.getTime(),
   }))

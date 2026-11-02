@@ -1,4 +1,4 @@
-import { prLabel, timeAgo, versionLabel } from "../format"
+import { gitProfileUrl, prLabel, timeAgo, versionLabel } from "../format"
 
 describe("timeAgo", () => {
   const now = Date.UTC(2026, 10, 1, 12)
@@ -32,5 +32,16 @@ describe("versionLabel", () => {
     expect(versionLabel("1.2.3")).toBe("v1.2.3")
     expect(versionLabel("v1.2.3")).toBe("v1.2.3")
     expect(versionLabel("dev")).toBe("from source")
+  })
+})
+
+describe("gitProfileUrl", () => {
+  it("points at the account on its own host, a self-hosted GitLab included", () => {
+    expect(gitProfileUrl("github.com", "hungdoansy")).toBe("https://github.com/hungdoansy")
+    expect(gitProfileUrl("gitlab.acme.dev", "ana.b")).toBe("https://gitlab.acme.dev/ana.b")
+  })
+
+  it("keeps a username from reaching another path", () => {
+    expect(gitProfileUrl("github.com", "../settings")).toBe("https://github.com/..%2Fsettings")
   })
 })

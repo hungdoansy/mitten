@@ -12,10 +12,21 @@ import {
 import { BotError } from "@/components/bot-error"
 import { NotAuthorized } from "@/components/not-authorized"
 import { EmptyState } from "@/components/states"
-import { Badge, Card, PageHeader, Pager, Table, Td, buttonClass, inputClass, linkClass } from "@/components/ui"
+import {
+  Badge,
+  Card,
+  ExternalLink,
+  PageHeader,
+  Pager,
+  Table,
+  Td,
+  buttonClass,
+  inputClass,
+  linkClass,
+} from "@/components/ui"
 import { requireAdminPage } from "@/lib/auth/guards"
 import { botGet } from "@/lib/bot-api"
-import { formatDateTime, plural, timeAgo } from "@/lib/format"
+import { formatDateTime, gitProfileUrl, plural, timeAgo } from "@/lib/format"
 
 import { KIND_LABELS, trackingLabel } from "./labels"
 
@@ -183,7 +194,9 @@ export default async function UsersPage({
                     row.accounts.map((account) => (
                       <span key={account.provider} className="mr-2 inline-flex items-center gap-1">
                         <span className="text-faint">{PROVIDERS[account.provider]}</span>
-                        <span className="font-mono">{account.username}</span>
+                        <ExternalLink href={gitProfileUrl(account.host, account.username)}>
+                          <span className="font-mono">{account.username}</span>
+                        </ExternalLink>
                       </span>
                     ))
                   )}

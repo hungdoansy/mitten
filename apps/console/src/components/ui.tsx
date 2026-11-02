@@ -154,7 +154,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
   return (
     <a href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 ${linkClass}`}>
       {children}
-      <Icon name="external" className="size-3" />
+      <Icon name="arrowUpRight" className="size-3" />
     </a>
   )
 }

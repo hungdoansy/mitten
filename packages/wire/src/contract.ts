@@ -161,7 +161,7 @@ export interface UserRow {
   kind: SlackUserKind
   tracking: TrackingSwitch
   refusedAt: number | null
-  accounts: { provider: Provider; username: string }[]
+  accounts: { provider: Provider; host: string; username: string }[]
   /** Trackings they started that are still tracking. */
   trackingNow: number
   lastActiveAt: number

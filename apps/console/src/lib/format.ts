@@ -26,6 +26,11 @@ export function prLabel(row: { provider: string; repoPath: string; number: numbe
 }
 
 /** `1 item`, `3 items`. */
+/** A git account's profile page on its host, e.g. `https://github.com/octocat`. */
+export function gitProfileUrl(host: string, username: string): string {
+  return `https://${host}/${encodeURIComponent(username)}`
+}
+
 export function plural(count: number, noun: string, many = `${noun}s`): string {
   return `${count} ${count === 1 ? noun : many}`
 }

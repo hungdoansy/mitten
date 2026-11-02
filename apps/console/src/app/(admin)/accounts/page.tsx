@@ -6,10 +6,21 @@ import { ActionButton } from "@/components/action-button"
 import { BotError } from "@/components/bot-error"
 import { NotAuthorized } from "@/components/not-authorized"
 import { DegradedNotice, EmptyState } from "@/components/states"
-import { Badge, Card, PageHeader, Pager, Table, Td, buttonClass, inputClass, linkClass } from "@/components/ui"
+import {
+  Badge,
+  Card,
+  ExternalLink,
+  PageHeader,
+  Pager,
+  Table,
+  Td,
+  buttonClass,
+  inputClass,
+  linkClass,
+} from "@/components/ui"
 import { requireAdminPage } from "@/lib/auth/guards"
 import { botGet } from "@/lib/bot-api"
-import { formatDateTime, plural, timeAgo } from "@/lib/format"
+import { formatDateTime, gitProfileUrl, plural, timeAgo } from "@/lib/format"
 
 import { unlinkAccount } from "../actions"
 
@@ -131,7 +142,9 @@ export default async function AccountsPage({
                   <Td>
                     <span className="flex items-center gap-2">
                       <Badge tone="neutral">{PROVIDERS[link.provider]}</Badge>
-                      <span className="font-mono text-xs">{link.username}</span>
+                      <ExternalLink href={gitProfileUrl(link.host, link.username)}>
+                        <span className="font-mono text-xs">{link.username}</span>
+                      </ExternalLink>
                       {link.host !== "github.com" && link.host !== "gitlab.com" && (
                         <span className="text-xs text-faint">on {link.host}</span>
                       )}
