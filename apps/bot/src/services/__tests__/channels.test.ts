@@ -99,7 +99,13 @@ describe("channelJoined", () => {
   it("tells the admins about a channel that starts off", async () => {
     mockSettings.mockResolvedValue({ ...DEFAULT_ACCESS_SETTINGS, newChannelsOn: false })
     await channelJoined(clientWith({}), "C1", "U1")
-    expect(mockNotifyAdmins).toHaveBeenCalledWith({ kind: "channel", channelId: "C1", name: "design", why: "joined" })
+    expect(mockNotifyAdmins).toHaveBeenCalledWith({
+      kind: "channel",
+      channelId: "C1",
+      name: "design",
+      isPrivate: false,
+      why: "joined",
+    })
   })
 
   it("starts it off and waiting when new channels start off, and tells the inviter in the channel", async () => {

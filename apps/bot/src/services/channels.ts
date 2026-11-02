@@ -96,7 +96,7 @@ export async function channelJoined(client: WebClient, channelId: string, invite
       data: { ...facts, memberOfChannel: true },
     })
     if (facts.isShared && !existing.isShared && existing.enabled) {
-      await turnOffForSharing(channelId, facts.name)
+      await turnOffForSharing(channelId, facts)
       return true
     }
     return false
@@ -112,7 +112,7 @@ export async function channelJoined(client: WebClient, channelId: string, invite
 
   if (!enabled) {
     if (inviterId) await tellInviter(channelId, inviterId, facts.name)
-    await notifyAdmins({ kind: "channel", channelId, name: facts.name, why: "joined" })
+    await notifyAdmins({ kind: "channel", channelId, name: facts.name, isPrivate: facts.isPrivate, why: "joined" })
   }
   return !enabled
 }
@@ -154,7 +154,7 @@ export async function channelSharingChanged(client: WebClient, channelId: string
   if (!existing) return channelJoined(client, channelId)
   await prismaClient.slackChannel.update({ where: { channelId }, data: facts })
   if (facts.isShared && !existing.isShared && existing.enabled) {
-    await turnOffForSharing(channelId, facts.name)
+    await turnOffForSharing(channelId, facts)
     return true
   }
   return false
@@ -174,13 +174,14 @@ export async function noticeChannelFacts(channelId: string, facts: ChannelFacts)
       const enabled = facts.isShared ? settings.sharedChannelsOn : settings.newChannelsOn
       await prismaClient.slackChannel.create({ data: { channelId, ...facts, enabled, waiting: !enabled } })
       onCache.delete(channelId)
-      if (!enabled) await notifyAdmins({ kind: "channel", channelId, name: facts.name, why: "joined" })
+      if (!enabled)
+        await notifyAdmins({ kind: "channel", channelId, name: facts.name, isPrivate: facts.isPrivate, why: "joined" })
       return !enabled
     }
     if (facts.isShared && !existing.isShared) {
       await prismaClient.slackChannel.update({ where: { channelId }, data: facts })
       if (existing.enabled) {
-        await turnOffForSharing(channelId, facts.name)
+        await turnOffForSharing(channelId, facts)
         return true
       }
     }
@@ -190,14 +191,14 @@ export async function noticeChannelFacts(channelId: string, facts: ChannelFacts)
   return false
 }
 
-async function turnOffForSharing(channelId: string, name: string | null): Promise<void> {
+async function turnOffForSharing(channelId: string, facts: ChannelFacts): Promise<void> {
   await prismaClient.slackChannel.update({
     where: { channelId },
     data: { enabled: false, waiting: true, isShared: true, enabledByEmail: null },
   })
   onCache.delete(channelId)
   logger.info("A channel became shared with another organization; mitten turned off there", { channelId })
-  await notifyAdmins({ kind: "channel", channelId, name, why: "shared" })
+  await notifyAdmins({ kind: "channel", channelId, name: facts.name, isPrivate: facts.isPrivate, why: "shared" })
 }
 
 /**

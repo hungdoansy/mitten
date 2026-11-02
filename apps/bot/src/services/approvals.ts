@@ -20,7 +20,7 @@ const keyOf = {
 }
 
 export type ApprovalSubject =
-  | { kind: "channel"; channelId: string; name: string | null; why: "joined" | "shared" }
+  | { kind: "channel"; channelId: string; name: string | null; isPrivate: boolean; why: "joined" | "shared" }
   | { kind: "person"; slackUserId: string; name: string | null; userKind: "GUEST" | "EXTERNAL" }
 
 const subjectKey = (subject: ApprovalSubject) =>
@@ -31,13 +31,18 @@ function link(path: string): string {
   return base ? `<${base}${path}|Review it in the mitten console>` : "Review it in the mitten console."
 }
 
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 /** The DM text for a subject; pure, for tests. */
 export function approvalText(subject: ApprovalSubject): string {
   if (subject.kind === "channel") {
-    const channel = subject.name ? `#${escapeMrkdwn(subject.name)}` : "A channel"
+    // Slack renders the link as the channel's name, clickable; an admin outside a private channel
+    // sees only "private channel", so the text says which kind it is either way.
+    const ref = subject.name ? `<#${subject.channelId}|${escapeMrkdwn(subject.name)}>` : `<#${subject.channelId}>`
+    const channel = `${subject.isPrivate ? "the private channel" : "the public channel"} ${ref}`
     const what =
       subject.why === "shared"
-        ? `${channel} is now shared with another organization, so mitten turned itself off there until an admin turns it back on.`
+        ? `${capitalize(channel)} is now shared with another organization, so mitten turned itself off there until an admin turns it back on.`
         : `mitten was invited to ${channel} and is waiting for an admin to turn it on.`
     return `${what} ${link("/channels?status=waiting")}`
   }

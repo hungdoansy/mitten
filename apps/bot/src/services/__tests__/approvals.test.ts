@@ -37,15 +37,27 @@ afterEach(() => {
 })
 
 describe("approvalText", () => {
-  it("links a waiting channel to the console's waiting channels", () => {
-    expect(approvalText({ kind: "channel", channelId: "C1", name: "design", why: "joined" })).toBe(
-      "mitten was invited to #design and is waiting for an admin to turn it on. <https://console.example.com/channels?status=waiting|Review it in the mitten console>"
+  it("links a waiting channel in Slack and to the console's waiting channels", () => {
+    expect(approvalText({ kind: "channel", channelId: "C1", name: "design", isPrivate: false, why: "joined" })).toBe(
+      "mitten was invited to the public channel <#C1|design> and is waiting for an admin to turn it on. <https://console.example.com/channels?status=waiting|Review it in the mitten console>"
     )
   })
 
+  it("says a channel is private, since an admin outside it sees only a placeholder", () => {
+    expect(
+      approvalText({ kind: "channel", channelId: "C1", name: "design", isPrivate: true, why: "joined" })
+    ).toContain("invited to the private channel <#C1|design>")
+  })
+
   it("says why a channel that became shared is off", () => {
-    expect(approvalText({ kind: "channel", channelId: "C1", name: "acme", why: "shared" })).toContain(
-      "#acme is now shared with another organization"
+    expect(approvalText({ kind: "channel", channelId: "C1", name: "acme", isPrivate: false, why: "shared" })).toMatch(
+      /^The public channel <#C1\|acme> is now shared with another organization/
+    )
+  })
+
+  it("links a channel by id alone when its name is unknown", () => {
+    expect(approvalText({ kind: "channel", channelId: "C1", name: null, isPrivate: true, why: "joined" })).toContain(
+      "the private channel <#C1> "
     )
   })
 

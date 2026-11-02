@@ -12,6 +12,7 @@ import {
 import { ActionButton } from "@/components/action-button"
 import { BotError } from "@/components/bot-error"
 import { NotAuthorized } from "@/components/not-authorized"
+import { Icon } from "@/components/icons"
 import { EmptyState } from "@/components/states"
 import { Badge, Card, PageHeader, Pager, Table, Td, buttonClass, inputClass, linkClass } from "@/components/ui"
 import { requireAdminPage } from "@/lib/auth/guards"
@@ -152,7 +153,11 @@ export default async function ChannelsPage({
               <tr key={row.id} className={row.memberOfChannel ? "" : "opacity-60"}>
                 <Td>
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{label(row)}</span>
+                    <span className="inline-flex items-center gap-1 font-medium">
+                      <Icon name={row.isPrivate ? "lock" : "channels"} className="size-3.5 text-muted" />
+                      <span className="sr-only">{row.isPrivate ? "Private channel" : "Public channel"}</span>
+                      {row.name ?? row.id}
+                    </span>
                     {row.isPrivate && <Badge tone="neutral">Private</Badge>}
                     {row.isShared && <Badge tone="warn">Shared</Badge>}
                   </span>
