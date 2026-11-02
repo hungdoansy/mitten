@@ -55,3 +55,26 @@ export function parseChannelFilter(raw: QueryValue): string | null {
 export function parseFlag(raw: QueryValue): boolean {
   return raw === "1" || raw === "true"
 }
+
+/** `?status=` on the Channels page. */
+export type ChannelStatusFilter = "on" | "off" | "waiting"
+export function parseChannelStatusFilter(raw: QueryValue): ChannelStatusFilter | null {
+  return raw === "on" || raw === "off" || raw === "waiting" ? raw : null
+}
+
+/** `?kind=` on the Users page. */
+export function parseUserKindFilter(raw: QueryValue): "MEMBER" | "GUEST" | "EXTERNAL" | null {
+  return raw === "MEMBER" || raw === "GUEST" || raw === "EXTERNAL" ? raw : null
+}
+
+/** `?tracking=on|off` on the Users page. */
+export function parseOnOffFilter(raw: QueryValue): boolean | null {
+  if (raw === "on") return true
+  if (raw === "off") return false
+  return null
+}
+
+/** A Slack user id (`U…`, `W…`), or null. */
+export function parseSlackUserId(raw: QueryValue): string | null {
+  return typeof raw === "string" && /^[UW][A-Z0-9]+$/.test(raw) ? raw : null
+}

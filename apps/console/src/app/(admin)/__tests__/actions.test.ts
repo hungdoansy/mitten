@@ -4,7 +4,7 @@ jest.mock("@/lib/auth/guards", () => ({ requireAdminAction: () => mockRequireAdm
 const mockBotAction = jest.fn()
 jest.mock("@/lib/bot-api", () => ({ botAction: (...args: unknown[]) => mockBotAction(...args) }))
 
-import { pauseBot, retryJob, stopTrackings, unlinkAccount } from "../actions"
+import { pauseBot, retryJob, saveSettings, setChannel, setUserTracking, stopTrackings, unlinkAccount } from "../actions"
 
 const session = { email: "admin@example.com", slackUserId: "U1", iat: 0 }
 
@@ -43,5 +43,40 @@ describe("admin server actions", () => {
   it("pauses through the bot", async () => {
     await pauseBot()
     expect(mockBotAction).toHaveBeenCalledWith(session, "/pause")
+  })
+})
+
+describe("access server actions", () => {
+  const values = {
+    newChannelsOn: true,
+    sharedChannelsOn: false,
+    membersMayTrack: true,
+    guestsMayTrack: false,
+    externalMayTrack: false,
+    dmAdminsOnApproval: true,
+  }
+
+  it("saves every setting with the version the page loaded", async () => {
+    await saveSettings(values, 4)
+    expect(mockBotAction).toHaveBeenCalledWith(session, "/settings", { values, version: 4 })
+  })
+
+  it("rejects settings a browser could forge", async () => {
+    expect((await saveSettings({ ...values, guestsMayTrack: "1" } as never, 4)).ok).toBe(false)
+    expect((await saveSettings({ ...values, extra: true } as never, 4)).ok).toBe(false)
+    expect((await saveSettings(values, -1)).ok).toBe(false)
+    expect(mockBotAction).not.toHaveBeenCalled()
+  })
+
+  it("never builds a path from a channel or user id outside Slack's shapes", async () => {
+    expect((await setChannel("../pause", false)).ok).toBe(false)
+    expect((await setUserTracking("U1/../../pause", true)).ok).toBe(false)
+    expect((await setUserTracking("U1", "on" as never)).ok).toBe(false)
+    expect(mockBotAction).not.toHaveBeenCalled()
+  })
+
+  it("puts a person back on the default with null", async () => {
+    await setUserTracking("U123", null)
+    expect(mockBotAction).toHaveBeenCalledWith(session, "/users/U123/tracking", { mayTrack: null })
   })
 })

@@ -7,6 +7,7 @@ import {
   parseFlag,
   parsePrQuery,
   parseProviderFilter,
+  parseSlackUserId,
   parseStatusFilter,
 } from "@mitten/wire"
 
@@ -61,6 +62,7 @@ export default async function ThreadsPage({
   const status = parseStatusFilter(params.status)
   const quiet = parseFlag(params.quiet)
   const stale = parseFlag(params.stale)
+  const startedBy = parseSlackUserId(params.startedBy)
 
   const header = (
     <PageHeader
@@ -97,12 +99,13 @@ export default async function ThreadsPage({
     if (status) qs.set("status", status)
     if (quiet) qs.set("quiet", "1")
     if (stale) qs.set("stale", "1")
+    if (startedBy) qs.set("startedBy", startedBy)
     if (targetSize !== DEFAULT_PAGE_SIZE) qs.set("size", String(targetSize))
     if (target > 1) qs.set("page", String(target))
     const s = qs.toString()
     return s ? `/threads?${s}` : "/threads"
   }
-  const filtered = Boolean(query || provider || channel || status || quiet || stale)
+  const filtered = Boolean(query || provider || channel || status || quiet || stale || startedBy)
 
   return (
     <>
@@ -116,6 +119,7 @@ export default async function ThreadsPage({
         status={status ?? ""}
         quiet={quiet}
         stale={stale}
+        startedBy={startedBy}
         quietDays={QUIET_AFTER_DAYS}
         size={size === DEFAULT_PAGE_SIZE ? null : size}
       />

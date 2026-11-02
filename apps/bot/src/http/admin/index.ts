@@ -5,17 +5,32 @@ import {
   type QueryValue,
   type SidebarStatus,
   parseChannelFilter,
+  parseChannelStatusFilter,
   parseFlag,
+  parseOnOffFilter,
   parsePage,
   parsePageSize,
   parsePrQuery,
   parseProviderFilter,
   parseQuery,
+  parseSlackUserId,
   parseStatusFilter,
+  parseUserKindFilter,
 } from "@mitten/wire"
 import express from "express"
 
 import { actorOf, requireConsoleAdmin } from "@/http/admin/auth"
+import {
+  accessCounts,
+  listChannels,
+  listUsers,
+  parseSettingValues,
+  saveSettings,
+  setChannel,
+  setUserTracking,
+  settingsView,
+  userDetail,
+} from "@/services/admin/access"
 import { listAccounts } from "@/services/admin/accounts"
 import { type AdminAction, runAdminAction } from "@/services/admin/actions"
 import { listAudit, recordAudit } from "@/services/admin/audit"
@@ -43,8 +58,12 @@ export function adminRouter(): express.Router {
   router.get(
     "/status",
     handle(async (): Promise<SidebarStatus> => {
-      const [paused, queues] = await Promise.all([pauseService.state(), queueCounts().catch(() => null)])
-      return { paused, failedJobs: queues ? queues.reduce((sum, q) => sum + q.failed, 0) : null }
+      const [paused, queues, counts] = await Promise.all([
+        pauseService.state(),
+        queueCounts().catch(() => null),
+        accessCounts().catch(() => ({ waitingChannels: 0, refusedPeople: 0 })),
+      ])
+      return { paused, failedJobs: queues ? queues.reduce((sum, q) => sum + q.failed, 0) : null, ...counts }
     })
   )
   router.get(
@@ -74,6 +93,7 @@ export function adminRouter(): express.Router {
         status: parseStatusFilter(queryValue(q.status)),
         quiet: parseFlag(queryValue(q.quiet)),
         stale: parseFlag(queryValue(q.stale)),
+        startedBy: parseSlackUserId(queryValue(q.startedBy)),
         ...paging(q),
       })
     )
@@ -96,6 +116,43 @@ export function adminRouter(): express.Router {
         ...paging(q),
       })
     )
+  )
+
+  router.get(
+    "/settings",
+    handle(() => settingsView())
+  )
+  router.get(
+    "/channels",
+    handle(({ query: q }) =>
+      listChannels({
+        status: parseChannelStatusFilter(queryValue(q.status)),
+        shared: parseFlag(queryValue(q.shared)),
+        query: parseQuery(queryValue(q.q)),
+        ...paging(q),
+      })
+    )
+  )
+  router.get(
+    "/users",
+    handle(({ query: q }) =>
+      listUsers({
+        kind: parseUserKindFilter(queryValue(q.kind)),
+        tracking: parseOnOffFilter(queryValue(q.tracking)),
+        refused: parseFlag(queryValue(q.refused)),
+        query: parseQuery(queryValue(q.q)),
+        ...paging(q),
+      })
+    )
+  )
+  router.get(
+    "/users/:id",
+    handle(async (req) => {
+      const { page, size } = paging(req.query)
+      const detail = await userDetail(slackUserParam(req.params.id), page, size)
+      if (!detail) throw new HttpError(404, "No such person")
+      return detail
+    })
   )
 
   router.get(
@@ -156,6 +213,43 @@ export function adminRouter(): express.Router {
     })
   )
 
+  // Access writes audit themselves: a settings save writes one entry per changed setting.
+  router.post(
+    "/settings",
+    handle((req, res) => {
+      const values = parseSettingValues(req.body?.values)
+      const version: unknown = req.body?.version
+      if (!values || !Number.isSafeInteger(version) || (version as number) < 0) {
+        throw new HttpError(400, "Send every setting as on or off, with the version you loaded.")
+      }
+      return saveSettings(values, version as number, actorOf(res))
+    })
+  )
+  router.post(
+    "/channels/:id",
+    handle(async (req, res) => {
+      const channelId = parseChannelFilter(req.params.id)
+      const enabled: unknown = req.body?.enabled
+      if (!channelId) throw new HttpError(404, "No such channel.")
+      if (typeof enabled !== "boolean") throw new HttpError(400, "Say whether to turn mitten on or off.")
+      const result = await setChannel(channelId, enabled, actorOf(res))
+      if (!result) throw new HttpError(404, "mitten has never been in that channel.")
+      return result
+    })
+  )
+  router.post(
+    "/users/:id/tracking",
+    handle(async (req, res) => {
+      const mayTrack: unknown = req.body?.mayTrack
+      if (mayTrack !== null && typeof mayTrack !== "boolean") {
+        throw new HttpError(400, "Say whether they can track, or null for the default.")
+      }
+      const result = await setUserTracking(slackUserParam(req.params.id), mayTrack, actorOf(res))
+      if (!result) throw new HttpError(404, "That person has never used mitten.")
+      return result
+    })
+  )
+
   router.post(
     "/pause",
     handle(async (_req, res) => {
@@ -194,6 +288,12 @@ async function act(res: express.Response, action: AdminAction, target: string): 
 }
 
 const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0
+
+function slackUserParam(raw: string | undefined): string {
+  const id = parseSlackUserId(raw)
+  if (!id) throw new HttpError(404, "No such person")
+  return id
+}
 
 function queueParam(raw: string | undefined): string {
   if (!raw || !/^[a-z0-9-]+$/i.test(raw)) throw new HttpError(404, "No such queue.")

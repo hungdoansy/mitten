@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache"
 
-import type { ActionResult } from "@mitten/wire"
+import type { AccessSettingValues, ActionResult } from "@mitten/wire"
 
 import { requireAdminAction } from "@/lib/auth/guards"
 import type { SessionPayload } from "@/lib/auth/session"
@@ -69,4 +69,48 @@ export async function pauseBot(): Promise<ActionResult> {
 
 export async function resumeBot(): Promise<ActionResult> {
   return act((session) => botAction(session, "/resume"))
+}
+
+const SETTING_KEYS = [
+  "newChannelsOn",
+  "sharedChannelsOn",
+  "membersMayTrack",
+  "guestsMayTrack",
+  "externalMayTrack",
+  "dmAdminsOnApproval",
+] as const satisfies readonly (keyof AccessSettingValues)[]
+
+const isSettingValues = (value: unknown): value is AccessSettingValues =>
+  !!value &&
+  typeof value === "object" &&
+  Object.keys(value).length === SETTING_KEYS.length &&
+  SETTING_KEYS.every((key) => typeof (value as Record<string, unknown>)[key] === "boolean")
+
+/** Saves every setting at once, against the version the page loaded. */
+export async function saveSettings(values: AccessSettingValues, version: number): Promise<ActionResult> {
+  return act((session) =>
+    isSettingValues(values) && Number.isSafeInteger(version) && version >= 0
+      ? botAction(session, "/settings", { values, version })
+      : { ok: false, message: "Those settings could not be read. Reload and try again." }
+  )
+}
+
+const isChannelId = (value: unknown): value is string => typeof value === "string" && /^[A-Z0-9]+$/.test(value)
+const isSlackUserId = (value: unknown): value is string => typeof value === "string" && /^[UW][A-Z0-9]+$/.test(value)
+
+export async function setChannel(channelId: string, enabled: boolean): Promise<ActionResult> {
+  return act((session) =>
+    isChannelId(channelId) && typeof enabled === "boolean"
+      ? botAction(session, `/channels/${channelId}`, { enabled })
+      : { ok: false, message: "No such channel." }
+  )
+}
+
+/** `mayTrack` null puts the person back on the default for their kind. */
+export async function setUserTracking(slackUserId: string, mayTrack: boolean | null): Promise<ActionResult> {
+  return act((session) =>
+    isSlackUserId(slackUserId) && (mayTrack === null || typeof mayTrack === "boolean")
+      ? botAction(session, `/users/${slackUserId}/tracking`, { mayTrack })
+      : { ok: false, message: "No such person." }
+  )
 }

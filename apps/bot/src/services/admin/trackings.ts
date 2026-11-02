@@ -27,6 +27,8 @@ export interface TrackingFilter {
   status: TrackingStatus | null
   quiet: boolean
   stale: boolean
+  /** Only the trackings this Slack user started. */
+  startedBy: string | null
   page: number
   size: number
 }
@@ -39,7 +41,7 @@ export interface TrackingFilter {
  * so a row stopped since the check drops out.
  */
 export async function listTrackings(filter: TrackingFilter, now = Date.now()): Promise<TrackingList> {
-  const { query, provider, channel, status, quiet, stale, page, size } = filter
+  const { query, provider, channel, status, quiet, stale, startedBy, page, size } = filter
   const staleCheck = stale ? await readStaleCheck().catch(() => null) : null
   const quietSince = new Date(now - QUIET_AFTER_DAYS * DAY_MS)
 
@@ -47,6 +49,7 @@ export async function listTrackings(filter: TrackingFilter, now = Date.now()): P
     ...(query ? await queryMatch(query) : {}),
     ...(provider ? { provider } : {}),
     ...(channel ? { channelId: channel } : {}),
+    ...(startedBy ? { createdByUserId: startedBy } : {}),
     ...(status ? { trackingStatus: status } : {}),
     ...(quiet
       ? {

@@ -16,6 +16,7 @@ const FILTER = {
   channel: null,
   status: null,
   quiet: false,
+  startedBy: null,
   stale: false,
   page: 1,
   size: 10,

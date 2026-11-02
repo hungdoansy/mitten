@@ -23,6 +23,7 @@ export function ThreadFilters({
   status,
   quiet,
   stale,
+  startedBy,
   quietDays,
   size,
 }: {
@@ -33,11 +34,13 @@ export function ThreadFilters({
   status: string
   quiet: boolean
   stale: boolean
+  /** Only the PRs one person started, from their Users page; kept across a new filter. */
+  startedBy: string | null
   quietDays: number
   /** A non-default page size, kept across a new filter. */
   size: number | null
 }) {
-  const filtered = q || provider || channel || status || quiet || stale
+  const filtered = q || provider || channel || status || quiet || stale || startedBy
   return (
     <form method="get" action="/threads" className="flex flex-wrap items-end gap-3">
       <label className="flex min-w-64 flex-1 flex-col gap-1">
@@ -95,6 +98,15 @@ export function ThreadFilters({
       </label>
 
       {size && <input type="hidden" name="size" value={size} />}
+      {startedBy && (
+        <span className="flex items-center gap-2 py-2 text-sm text-muted">
+          <input type="hidden" name="startedBy" value={startedBy} />
+          Started by{" "}
+          <Link href={`/users/${startedBy}`} className="text-fg underline-offset-2 hover:underline">
+            one person
+          </Link>
+        </span>
+      )}
 
       <button type="submit" className={buttonClass.primary}>
         Filter

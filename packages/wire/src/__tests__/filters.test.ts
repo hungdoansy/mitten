@@ -1,9 +1,13 @@
 import {
   TRACKING_STATUSES,
   parseChannelFilter,
+  parseChannelStatusFilter,
   parseFlag,
+  parseOnOffFilter,
   parseProviderFilter,
+  parseSlackUserId,
   parseStatusFilter,
+  parseUserKindFilter,
   safeExternalUrl,
 } from "@/filters"
 
@@ -87,5 +91,27 @@ describe("parseFlag", () => {
     expect(parseFlag("true")).toBe(true)
     expect(parseFlag("yes")).toBe(false)
     expect(parseFlag(undefined)).toBe(false)
+  })
+})
+
+describe("access filters", () => {
+  it("narrows the Channels page status", () => {
+    expect(parseChannelStatusFilter("waiting")).toBe("waiting")
+    expect(parseChannelStatusFilter("WAITING")).toBeNull()
+    expect(parseChannelStatusFilter(["on"])).toBeNull()
+  })
+
+  it("narrows the Users page kind and on/off", () => {
+    expect(parseUserKindFilter("GUEST")).toBe("GUEST")
+    expect(parseUserKindFilter("ADMIN")).toBeNull()
+    expect(parseOnOffFilter("on")).toBe(true)
+    expect(parseOnOffFilter("off")).toBe(false)
+    expect(parseOnOffFilter("1")).toBeNull()
+  })
+
+  it("accepts only Slack user ids, so a path is never built from anything else", () => {
+    expect(parseSlackUserId("U012AB")).toBe("U012AB")
+    expect(parseSlackUserId("W012AB")).toBe("W012AB")
+    for (const bad of ["C012AB", "u012ab", "U1/../x", "", undefined]) expect(parseSlackUserId(bad)).toBeNull()
   })
 })

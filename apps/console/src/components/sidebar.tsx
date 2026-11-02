@@ -12,9 +12,12 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Overview", icon: "overview" },
   { href: "/health", label: "Health", icon: "health" },
   { href: "/threads", label: "Pull requests", icon: "pulls" },
+  { href: "/channels", label: "Channels", icon: "channels" },
+  { href: "/users", label: "Users", icon: "users" },
   { href: "/accounts", label: "Linked accounts", icon: "accounts" },
   { href: "/usage", label: "Usage", icon: "usage" },
   { href: "/audit", label: "Audit log", icon: "audit" },
+  { href: "/settings", label: "Settings", icon: "settings" },
   { href: "/setup", label: "Setup", icon: "setup" },
 ]
 
@@ -29,7 +32,23 @@ function isActive(pathname: string, href: string): boolean {
  */
 export type BotState = "running" | "paused" | "unreachable"
 
-export function Sidebar({ email, failedJobs, bot }: { email: string; failedJobs: number; bot: BotState }) {
+/** What waits for an admin: channels to turn on, refused people with no switch yet. */
+export interface Waiting {
+  channels: number
+  people: number
+}
+
+export function Sidebar({
+  email,
+  failedJobs,
+  bot,
+  waiting,
+}: {
+  email: string
+  failedJobs: number
+  bot: BotState
+  waiting: Waiting
+}) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
@@ -73,6 +92,17 @@ export function Sidebar({ email, failedJobs, bot }: { email: string; failedJobs:
                   }`}
                 >
                   {bot === "paused" ? "Paused" : "Down"}
+                </span>
+              )}
+              {((item.href === "/channels" && waiting.channels > 0) ||
+                (item.href === "/users" && waiting.people > 0)) && (
+                <span
+                  title={
+                    item.href === "/channels" ? "Channels waiting for an admin" : "People refused, with no switch yet"
+                  }
+                  className="rounded-full bg-warn-soft px-1.5 py-px text-[10px] font-semibold text-warn tabular-nums"
+                >
+                  {item.href === "/channels" ? waiting.channels : waiting.people}
                 </span>
               )}
               {item.href === "/health" && bot === "running" && failedJobs > 0 && (

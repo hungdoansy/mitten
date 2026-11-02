@@ -34,6 +34,9 @@ export const AUDIT_ACTIONS = {
   check_stale: "Checked PRs against hosts",
   pause: "Paused the bot",
   resume: "Resumed the bot",
+  save_settings: "Changed a setting",
+  set_channel: "Switched a channel",
+  set_user_tracking: "Switched someone's tracking",
 } as const
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS
@@ -93,6 +96,102 @@ export const DEFAULT_ACCESS_SETTINGS: AccessSettingValues = {
   dmAdminsOnApproval: true,
 }
 
+/** Each setting's name, as the Settings page and the audit log show it. */
+export const ACCESS_SETTING_LABELS: Record<keyof AccessSettingValues, string> = {
+  newChannelsOn: "Turn mitten on in new channels",
+  sharedChannelsOn: "Turn mitten on in channels shared with other organizations",
+  membersMayTrack: "Full members can track PRs",
+  guestsMayTrack: "Guests can track PRs",
+  externalMayTrack: "People from other organizations can track PRs",
+  dmAdminsOnApproval: "DM admins when something needs approval",
+}
+
+/** `GET /admin/settings`: the values, the version a save must name, and who each default covers. */
+export interface AccessSettingsView {
+  values: AccessSettingValues
+  version: number
+  updatedByEmail: string | null
+  updatedAt: number | null
+  /** People on the Users page with no switch of their own, by kind: whom a default change reaches. */
+  withoutSwitch: Record<SlackUserKind, number>
+  /** Channels mitten is in now: a channel default never changes them. */
+  channelsIn: number
+}
+
+/** `SlackUserKind` in the schema: a full member, a guest of this workspace, or someone from another organization. */
+export const SLACK_USER_KINDS = ["MEMBER", "GUEST", "EXTERNAL"] as const
+export type SlackUserKind = (typeof SLACK_USER_KINDS)[number]
+
+/** `GET /admin/channels` row: a channel mitten is or was in. */
+export interface ChannelRow {
+  id: string
+  name: string | null
+  isPrivate: boolean
+  isShared: boolean
+  enabled: boolean
+  /** Started off, and no admin has acted on it yet. */
+  waiting: boolean
+  memberOfChannel: boolean
+  enabledByEmail: string | null
+  tracking: number
+  joinedAt: number
+  lastActivityAt: number | null
+}
+
+/** `GET /admin/channels?status&shared&q&page&size` */
+export interface ChannelList extends Paged<ChannelRow> {
+  newChannelsOn: boolean
+  sharedChannelsOn: boolean
+}
+
+/** One person's tracking switch as the console shows it: the answer, and where it comes from. */
+export interface TrackingSwitch {
+  mayTrack: boolean
+  /** `default`: the setting for their kind; `admin`: an admin set it on them. */
+  source: "default" | "admin"
+  setByEmail: string | null
+  setAt: number | null
+}
+
+/** `GET /admin/users` row: someone who has used mitten, or tried to. */
+export interface UserRow {
+  id: string
+  name: string | null
+  avatarUrl: string | null
+  kind: SlackUserKind
+  tracking: TrackingSwitch
+  refusedAt: number | null
+  accounts: { provider: Provider; username: string }[]
+  /** Trackings they started that are still tracking. */
+  trackingNow: number
+  lastActiveAt: number
+}
+
+/** `GET /admin/users?kind&tracking&refused&q&page&size` */
+export interface UserList extends Paged<UserRow> {
+  defaults: Record<SlackUserKind, boolean>
+}
+
+/** `user_activity_kind` in the schema. */
+export type ActivityKind = "TRACKED" | "UNTRACKED" | "REFUSED" | "LINKED" | "UNLINKED" | "COMMAND" | "SWITCH_CHANGED"
+
+export interface ActivityRow {
+  id: number
+  kind: ActivityKind
+  channel: ChannelRef | null
+  prUrl: string | null
+  detail: string | null
+  at: number
+}
+
+/** `GET /admin/users/:id?page&size`: the person, their trackings and a page of their activity. */
+export interface UserDetail {
+  user: UserRow & { firstSeenAt: number }
+  defaultForKind: boolean
+  trackingsStarted: number
+  activity: Paged<ActivityRow>
+}
+
 /** What the bot says about itself: version, the URLs hosts must be configured with, and whether it is paused. */
 export interface BotStatus {
   version: string
@@ -140,6 +239,10 @@ export interface Post {
 
 /** `GET /admin/status`: the little the console's sidebar shows on every page. */
 export interface SidebarStatus {
+  /** Channels waiting for an admin to turn mitten on. */
+  waitingChannels: number
+  /** People refused who have no switch of their own yet. */
+  refusedPeople: number
   paused: PauseState | null
   /** Null when Redis could not be read. */
   failedJobs: number | null

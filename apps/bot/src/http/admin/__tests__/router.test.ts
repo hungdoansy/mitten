@@ -7,7 +7,24 @@ const mockServices = {
   healthReport: jest.fn(),
   runAdminAction: jest.fn(),
   recordAudit: jest.fn(),
+  listUsers: jest.fn(),
+  userDetail: jest.fn(),
+  saveSettings: jest.fn(),
+  setChannel: jest.fn(),
+  setUserTracking: jest.fn(),
+  accessCounts: jest.fn(),
 }
+jest.mock("@/services/admin/access", () => ({
+  ...jest.requireActual("@/services/admin/access"),
+  settingsView: jest.fn(),
+  listChannels: jest.fn(),
+  listUsers: (...a: unknown[]) => mockServices.listUsers(...a),
+  userDetail: (...a: unknown[]) => mockServices.userDetail(...a),
+  saveSettings: (...a: unknown[]) => mockServices.saveSettings(...a),
+  setChannel: (...a: unknown[]) => mockServices.setChannel(...a),
+  setUserTracking: (...a: unknown[]) => mockServices.setUserTracking(...a),
+  accessCounts: () => mockServices.accessCounts(),
+}))
 jest.mock("@/services/admin/trackings", () => ({
   MAX_STOP_BATCH: 500,
   listTrackings: (...args: unknown[]) => mockServices.listTrackings(...args),
@@ -88,7 +105,9 @@ describe("adminRouter reads", () => {
   })
 
   it("parses the trackings filter before it reaches the service", async () => {
-    await call("/trackings?q=Acme/API%2312&provider=GITLAB&channel=C1&status=tracking&quiet=1&page=3&size=25")
+    await call(
+      "/trackings?q=Acme/API%2312&provider=GITLAB&channel=C1&status=tracking&quiet=1&startedBy=U77&page=3&size=25"
+    )
     expect(mockServices.listTrackings).toHaveBeenCalledWith({
       query: { kind: "pr", repoPath: "acme/api", number: 12 },
       provider: "GITLAB",
@@ -96,6 +115,7 @@ describe("adminRouter reads", () => {
       status: "TRACKING",
       quiet: true,
       stale: false,
+      startedBy: "U77",
       page: 3,
       size: 25,
     })
@@ -134,9 +154,16 @@ describe("adminRouter reads", () => {
   it("reports the sidebar's status, with failed jobs unknown when Redis cannot be read", async () => {
     mockPause.state.mockResolvedValue(null)
     mockQueueCounts.mockResolvedValue([{ failed: 2 }, { failed: 1 }])
-    expect((await call("/status")).body).toEqual({ paused: null, failedJobs: 3 })
+    mockServices.accessCounts.mockResolvedValue({ waitingChannels: 1, refusedPeople: 2 })
+    expect((await call("/status")).body).toEqual({ paused: null, failedJobs: 3, waitingChannels: 1, refusedPeople: 2 })
     mockQueueCounts.mockRejectedValue(new Error("redis down"))
-    expect((await call("/status")).body).toEqual({ paused: null, failedJobs: null })
+    mockServices.accessCounts.mockRejectedValue(new Error("db down"))
+    expect((await call("/status")).body).toEqual({
+      paused: null,
+      failedJobs: null,
+      waitingChannels: 0,
+      refusedPeople: 0,
+    })
   })
 
   it("answers 404 for an unknown path", async () => {
@@ -200,5 +227,70 @@ describe("adminRouter writes", () => {
     mockPause.pause.mockRejectedValueOnce(new Error("db down"))
     expect((await call("/pause", { method: "POST" })).status).toBe(500)
     expect(mockServices.recordAudit).not.toHaveBeenCalled()
+  })
+})
+
+describe("adminRouter access", () => {
+  const values = {
+    newChannelsOn: true,
+    sharedChannelsOn: false,
+    membersMayTrack: true,
+    guestsMayTrack: true,
+    externalMayTrack: false,
+    dmAdminsOnApproval: true,
+  }
+
+  it("saves settings only with every setting as a boolean and a version", async () => {
+    expect((await call("/settings", { method: "POST", body: { values, version: 2 } })).status).toBe(200)
+    expect(mockServices.saveSettings).toHaveBeenCalledWith(values, 2, { slackUserId: "U1", email: "admin@example.com" })
+    for (const body of [
+      { values: { ...values, guestsMayTrack: "yes" }, version: 2 },
+      { values: { ...values, extra: true }, version: 2 },
+      { values: { newChannelsOn: true }, version: 2 },
+      { values, version: -1 },
+      { values },
+    ]) {
+      expect((await call("/settings", { method: "POST", body })).status).toBe(400)
+    }
+    expect(mockServices.saveSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it("switches a channel only with a channel id and a boolean", async () => {
+    expect((await call("/channels/C123", { method: "POST", body: { enabled: false } })).status).toBe(200)
+    expect(mockServices.setChannel).toHaveBeenCalledWith(
+      "C123",
+      false,
+      expect.objectContaining({ email: "admin@example.com" })
+    )
+    expect((await call("/channels/c-1", { method: "POST", body: { enabled: false } })).status).toBe(404)
+    expect((await call("/channels/C123", { method: "POST", body: { enabled: "off" } })).status).toBe(400)
+  })
+
+  it("answers 404 for a channel mitten has never been in", async () => {
+    mockServices.setChannel.mockResolvedValue(null)
+    expect((await call("/channels/C999", { method: "POST", body: { enabled: true } })).status).toBe(404)
+  })
+
+  it("switches a person to on, off or back to the default, and nothing else", async () => {
+    for (const mayTrack of [true, false, null]) {
+      expect((await call("/users/U123/tracking", { method: "POST", body: { mayTrack } })).status).toBe(200)
+    }
+    expect(mockServices.setUserTracking).toHaveBeenLastCalledWith("U123", null, expect.anything())
+    expect((await call("/users/U123/tracking", { method: "POST", body: { mayTrack: "on" } })).status).toBe(400)
+    expect((await call("/users/../tracking", { method: "POST", body: { mayTrack: true } })).status).toBe(404)
+  })
+
+  it("parses the users filter before it reaches the service", async () => {
+    await call("/users?kind=GUEST&tracking=off&refused=1&q=ana&page=2")
+    expect(mockServices.listUsers).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "GUEST", tracking: false, refused: true, query: "ana", page: 2 })
+    )
+    await call("/users?kind=ADMIN&tracking=maybe")
+    expect(mockServices.listUsers).toHaveBeenLastCalledWith(expect.objectContaining({ kind: null, tracking: null }))
+  })
+
+  it("answers 404 for someone who never used mitten", async () => {
+    mockServices.userDetail.mockResolvedValue(null)
+    expect((await call("/users/U404")).status).toBe(404)
   })
 })
