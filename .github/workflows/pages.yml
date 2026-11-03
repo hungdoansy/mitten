@@ -8,6 +8,8 @@ on:
     paths:
       - "apps/site/**"
       - "assets/emoji/**"
+      # Served as /setup.md, read at build time (apps/site/src/app/setup.md/route.ts).
+      - "docs/setup.md"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

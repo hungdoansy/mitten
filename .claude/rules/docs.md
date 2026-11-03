@@ -37,5 +37,7 @@ it from the repository lands on the page people read.
 - **The Markdown is the source of truth when they disagree.** Fix the page to match it.
 - Step numbers are cited inside the text ("step 8.5", "step 4.7"). Renumbering a step means
   updating those references in both.
+- The site also serves `docs/setup.md` itself, as `/setup.md`, read at build time by
+  `apps/site/src/app/setup.md/route.ts`; `/llms.txt` links to it. Nothing to sync by hand there.
 - Relative links in the Markdown (`pr-tracking.md`) become `doc("docs/pr-tracking.md")` on the page,
   which links to the file on GitHub.

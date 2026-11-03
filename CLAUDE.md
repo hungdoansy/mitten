@@ -24,7 +24,8 @@ A pnpm workspace on **pnpm 11.1.3 and Node 24.22.2**, pinned to the exact patch 
   reads as `Cannot find module '@mitten/db'`. `pnpm build:packages` (or `pnpm verify`) does it. See
   [fresh worktree needs install and db:generate](docs/solutions/developer-experience/fresh-worktree-needs-install-and-db-generate-before-checks.md).
 - **`apps/site` is static and standalone**: no server code, no workspace imports. The only shared files
-  are the emoji in `assets/emoji/`.
+  are the emoji in `assets/emoji/` and `docs/setup.md`, which the build publishes as `/setup.md`
+  next to `/llms.txt`, the site's index for AI agents.
 - **The bot is the only way into Postgres, Redis and Bull.** `apps/console` never imports `apps/bot`,
   `@mitten/db`, `ioredis` or `bull` (`src/lib/__tests__/no-direct-data.test.ts`); it calls `/admin`
   through `src/lib/bot-api.ts`, and a console action runs the same bot function a Slack command does.
