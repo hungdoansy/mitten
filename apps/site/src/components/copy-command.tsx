@@ -16,7 +16,7 @@ export function CopyCommand({ command }: { command: string }) {
 
   return (
     <div className="group flex items-center justify-between gap-3 rounded-lg border border-line bg-sunken py-2 pr-2 pl-4">
-      <code className="mono overflow-x-auto text-[13px] whitespace-nowrap text-fg">
+      <code className="mono min-w-0 overflow-x-auto text-[13px] whitespace-nowrap text-fg">
         <span className="text-faint select-none">$ </span>
         {command}
       </code>

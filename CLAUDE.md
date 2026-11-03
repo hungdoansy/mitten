@@ -13,7 +13,7 @@ A pnpm workspace on **pnpm 11.1.3 and Node 24.22.2**, pinned to the exact patch 
 | --- | --- |
 | `apps/bot` (`@mitten/bot`) | The bot: Slack surface, webhooks, queues, provider adapters |
 | `apps/console` (`@mitten/console`) | Next.js 16 admin UI. Slack sign-in plus an email allowlist; reads and acts only through the bot's `/admin` API |
-| `apps/site` (`@mitten/site`) | The landing page: Next.js 16 exported to static HTML (`out/`), deployed to GitHub Pages by `pages.yml` |
+| `apps/site` (`@mitten/site`) | The landing page and the setup guide (`/setup`): Next.js 16 exported to static HTML (`out/`), deployed to GitHub Pages by `pages.yml` |
 | `packages/wire` (`@mitten/wire`) | What goes over the wire between bot and console: the `/admin` request and response types, and the parsers both sides use. No Prisma |
 | `packages/db` (`@mitten/db`) | Prisma schema, migrations and the generated client; the bot is its only consumer |
 
@@ -93,7 +93,10 @@ enforces the first, second and last:
 `.claude/rules/`: [providers](.claude/rules/providers.md), [Slack](.claude/rules/api-slack.md),
 [queues](.claude/rules/queue-patterns.md), [services](.claude/rules/service-patterns.md),
 [database](.claude/rules/database-prisma.md), [tests](.claude/rules/testing.md),
-[file naming](.claude/rules/file-naming.md), [console and `/admin`](.claude/rules/console-and-admin-api.md).
+[file naming](.claude/rules/file-naming.md), [console and `/admin`](.claude/rules/console-and-admin-api.md),
+[docs with two copies](.claude/rules/docs.md): the setup guide is `docs/setup.md` (for AI) and the
+site's `/setup` page (for people, `apps/site/src/app/setup/page.tsx`), with the same content;
+change both together. `docs/setup.html` only redirects to the site.
 Internal imports use `@/`; type-only imports use `import type`. `docs/solutions/` holds write-ups of
 past problems — search it before changing a documented area.
 

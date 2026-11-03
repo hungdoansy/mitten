@@ -1,4 +1,5 @@
 import Image from "next/image"
+import Link from "next/link"
 import type { ReactNode } from "react"
 
 import mitten from "@assets/emoji/mitten.png"
@@ -9,9 +10,7 @@ import { LogoMark } from "@/components/logo-mark"
 import { PlayWhenVisible } from "@/components/play-when-visible"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { ThreadDemo } from "@/components/thread-demo"
-
-const REPO = "https://github.com/hungdoansy/mitten"
-const doc = (path: string) => `${REPO}/blob/main/${path}`
+import { REPO, doc } from "@/links"
 
 function Logo() {
   return (
@@ -28,7 +27,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
 
 function ButtonLink({ href, children, primary }: { href: string; children: ReactNode; primary?: boolean }) {
   return (
-    <a
+    <Link
       href={href}
       className={
         primary
@@ -37,7 +36,7 @@ function ButtonLink({ href, children, primary }: { href: string; children: React
       }
     >
       {children}
-    </a>
+    </Link>
   )
 }
 
@@ -251,7 +250,7 @@ export default function Home() {
                 message’s thread, from the person who did it.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <ButtonLink href="#setup" primary>
+                <ButtonLink href="/setup" primary>
                   Set up mitten
                 </ButtonLink>
                 <ButtonLink href={REPO}>
@@ -338,6 +337,15 @@ export default function Home() {
                 ))}
               </ol>
 
+              <p className="mt-10 text-[15px] text-muted">
+                First time?{" "}
+                <Link className="text-red-ink hover:underline" href="/setup">
+                  The setup guide
+                </Link>{" "}
+                walks through every step on your own machine, and where each value in{" "}
+                <code className="mono text-[13px] text-fg">.env</code> comes from.
+              </p>
+
               <div className="mt-14 rounded-xl border border-line bg-raised p-6">
                 <p className="font-semibold">Then, in Slack</p>
                 <p className="mt-1.5 text-[15px] text-muted">
@@ -364,7 +372,7 @@ export default function Home() {
               Keep the review where it was <span className="text-red">asked for.</span>
             </h2>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href="#setup" primary>
+              <ButtonLink href="/setup" primary>
                 Set up mitten
               </ButtonLink>
               <ButtonLink href={REPO}>
@@ -379,6 +387,9 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-[13px] text-faint sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>mitten · MIT licensed</p>
           <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Footer">
+            <Link className="hover:text-fg" href="/setup">
+              Setup guide
+            </Link>
             <a className="hover:text-fg" href={doc("docs/pr-tracking.md")}>
               Using mitten
             </a>

@@ -54,7 +54,8 @@ pushes, comments and reviews are posted to the channel, and **everyone who can r
 sees them, whether or not they can open the repository.** Install the App only on repositories the
 workspace's members may read, or accept that tracking a private PR shares it with the channel.
 
-So admins decide, in the console, where mitten works and who can track. The defaults:
+So mitten limits where it works and who can track. These defaults apply with or without the
+[admin console](console.md); without it, they are fixed:
 
 | | Starts |
 | --- | --- |
@@ -64,7 +65,7 @@ So admins decide, in the console, where mitten works and who can track. The defa
 | Guests (single- and multi-channel) | cannot track, until an admin turns them on |
 | People from other organizations | cannot track, until an admin turns them on |
 
-Each default is a setting on the console's **Settings** page, and an admin can switch any one
+With the console, each default is a setting on its **Settings** page, and an admin can switch any one
 channel (**Channels**) or person (**Users**); a switch beats the default. When mitten is off in a
 channel, nothing is tracked there and its posts are dropped. When someone may not track, they are
 told once, privately. Either way, people can still stop the PRs they started.

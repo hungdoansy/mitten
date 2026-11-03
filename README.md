@@ -19,12 +19,17 @@ including GitHub Enterprise Server and self-managed GitLab.
 The full picture, with diagrams: [docs/architecture.html](docs/architecture.html).
 
 mitten reads PRs with its own GitHub App or GitLab token, so a tracked private PR is visible to
-everyone in the channel. Admins choose, from the console, which channels mitten works in and who
-can track: by default full members can, guests and people from other organizations cannot, and
-channels shared with other organizations start off. See
+everyone in the channel. By default full members can track, guests and people from other
+organizations cannot, and channels shared with other organizations start off. The optional admin
+console changes those defaults, or switches one channel or person. See
 [who sees what](docs/deployment.md#who-sees-what).
 
 ## Quickstart
+
+**New to mitten? Follow [the setup guide](https://hungdoansy.github.io/mitten/setup)** (also in
+Markdown: [docs/setup.md](docs/setup.md)): every step from nothing to a running bot on your own
+machine with ngrok, including where each `.env` value comes from. The admin console is
+optional and comes last. The short version, for a server:
 
 You need Docker, a host Slack and your git host can reach over HTTPS, and admin rights on the Slack
 workspace and on the GitHub organization or GitLab group.
@@ -113,6 +118,7 @@ Commands work as `/mitten <command>` or `@mitten <command>`, and reply only to y
 
 | Guide | Covers |
 | --- | --- |
+| [Setup from scratch](https://hungdoansy.github.io/mitten/setup) ([Markdown](docs/setup.md)) | Every step to a running bot, on your machine with ngrok |
 | [Using mitten](docs/pr-tracking.md) | Tracking, what gets posted, commands, linking |
 | [Slack app setup](docs/slack-app-setup.md) | The manifest, secrets, custom emoji, scopes |
 | [GitHub setup](docs/github-app-setup.md) | The GitHub App, permissions, events, Enterprise Server |
