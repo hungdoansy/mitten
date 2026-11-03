@@ -18,7 +18,8 @@ A pnpm workspace on **pnpm 11.1.3 and Node 24.22.2**, pinned to the exact patch 
 | `packages/db` (`@mitten/db`) | Prisma schema, migrations and the generated client; the bot is its only consumer |
 
 - **Build `packages/*` before typecheck or test.** The bot resolves `@mitten/db` and
-  `@mitten/wire`, the console `@mitten/wire`, through their compiled `dist/`; skipping the build reads as `Cannot find module '@mitten/db'`. See
+  `@mitten/wire`, the console `@mitten/wire`, through their compiled `dist/`; skipping the build
+  reads as `Cannot find module '@mitten/db'`. `pnpm build:packages` (or `pnpm verify`) does it. See
   [fresh worktree needs install and db:generate](docs/solutions/developer-experience/fresh-worktree-needs-install-and-db-generate-before-checks.md).
 - **`apps/site` is static and standalone**: no server code, no workspace imports. The only shared files
   are the emoji in `assets/emoji/`.
@@ -40,7 +41,9 @@ Run from the repo root. **pnpm only.**
 | `pnpm dev` | Start Postgres and Redis (`docker-compose.dev.yml`), then the bot with `tsx watch` |
 | `pnpm dev:console` | The console's Next dev server on :7061 (after `pnpm dev` has the databases up) |
 | `pnpm dev:site` | The landing page's Next dev server on :7062; needs nothing else running |
+| `pnpm verify` | What CI checks, minus the final build: Prisma client and `packages/*` built, then format, lint, typecheck (operator scripts too) and test. Run it before calling a change done |
 | `pnpm build` / `pnpm test` / `pnpm typecheck` | Every package |
+| `pnpm build:packages` | Generate the Prisma client and build `packages/*` |
 | `pnpm check:fix` | oxlint --fix and oxfmt --write |
 | `pnpm --filter @mitten/db db:generate` | Regenerate the Prisma client — after any schema change |
 | `pnpm --filter @mitten/bot db:migrate` | Apply migrations |
@@ -115,7 +118,7 @@ past problems — search it before changing a documented area.
   `docs` `style` `refactor` `perf` `test` `build` `ci` `chore` `revert`.
 - `ci.yml` runs format, lint, typecheck, test and build on every pull request; `release.yml` runs
   the same checks on a `v*.*.*` tag, then publishes the bot and console images to GHCR.
-  Run `pnpm check:fix` first.
+  Run `pnpm check:fix`, then `pnpm verify`.
 - A user-facing feature adds its rows to [docs/regression-checklist.md](docs/regression-checklist.md)
   in the same change.
 

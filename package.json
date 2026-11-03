@@ -9,15 +9,18 @@
     "dev": "docker compose -f docker-compose.dev.yml up -d --wait && pnpm --filter @mitten/bot dev",
     "dev:console": "pnpm --filter @mitten/console dev",
     "dev:site": "pnpm --filter @mitten/site dev",
+    "build:packages": "pnpm --filter @mitten/db run db:generate && pnpm --filter \"./packages/*\" run build",
     "build": "pnpm -r run build",
     "test": "pnpm -r run test",
     "typecheck": "pnpm -r exec tsc --noEmit",
+    "typecheck:scripts": "pnpm --filter @mitten/bot exec tsc --noEmit -p tsconfig.scripts.json",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt --check .",
     "format:fix": "oxfmt --write .",
     "check": "oxlint && oxfmt --check .",
-    "check:fix": "oxlint --fix && oxfmt --write ."
+    "check:fix": "oxlint --fix && oxfmt --write .",
+    "verify": "pnpm build:packages && pnpm check && pnpm typecheck && pnpm typecheck:scripts && pnpm test"
   },
   "devDependencies": {
     "oxfmt": "0.44.0",

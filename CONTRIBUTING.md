@@ -24,11 +24,7 @@ in [docs/concepts.md](docs/concepts.md).
    tests fail with `Cannot find module '@mitten/db'` until this has run:
 
    ```bash
-   pnpm --filter @mitten/db db:generate
-   ```
-
-   ```bash
-   pnpm --filter "./packages/*" run build
+   pnpm build:packages
    ```
 
 3. Configure. The defaults in `.env.example` already match the local Postgres and Redis; fill in
@@ -90,16 +86,15 @@ pnpm check:fix
 ```
 
 ```bash
-pnpm typecheck
-```
-
-```bash
-pnpm test
+pnpm verify
 ```
 
 ```bash
 pnpm build
 ```
+
+`pnpm verify` builds the shared packages, then runs format, lint, typecheck (the operator scripts
+in `apps/bot/scripts/` too) and the tests: everything CI does except the final build.
 
 `pnpm check:fix` runs oxlint with fixes and oxfmt; CI runs the same tools without fixing
 (`pnpm check`). oxfmt leaves Markdown alone, so keep `.md` files tidy by hand.
