@@ -4,6 +4,8 @@ mitten is a Slack bot that syncs GitHub pull requests and GitLab merge requests 
 paste a PR link, and every push, review, comment, merge and close posts under it. The system as
 built: [docs/architecture.html](docs/architecture.html). Shared vocabulary: [docs/concepts.md](docs/concepts.md).
 
+`AGENTS.md` is a symlink to this file, so agents that read that name get the same instructions.
+
 ## Workspace
 
 A pnpm workspace on **pnpm 11.1.3 and Node 24.22.2**, pinned to the exact patch in `engines`,
