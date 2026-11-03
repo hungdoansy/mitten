@@ -53,6 +53,9 @@ Run from the repo root. **pnpm only.**
 | `pnpm --filter @mitten/bot db:migrate:dev` | Create and apply a dev migration |
 | `pnpm --filter @mitten/bot db:reset` | Reset the local database |
 
+Setting mitten up for someone on their own computer: the `setup-local` skill
+(`.claude/skills/setup-local/`) runs [docs/setup.md](docs/setup.md) with them.
+
 ## Request flow
 
 ```
