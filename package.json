@@ -9,6 +9,7 @@
     "dev": "docker compose -f docker-compose.dev.yml up -d --wait && pnpm --filter @mitten/bot dev",
     "dev:console": "pnpm --filter @mitten/console dev",
     "dev:site": "pnpm --filter @mitten/site dev",
+    "diagnose": "pnpm --filter @mitten/bot exec tsx scripts/diagnose.ts",
     "build:packages": "pnpm --filter @mitten/db run db:generate && pnpm --filter \"./packages/*\" run build",
     "build": "pnpm -r run build",
     "test": "pnpm -r run test",

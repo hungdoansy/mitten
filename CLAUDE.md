@@ -42,6 +42,7 @@ Run from the repo root. **pnpm only.**
 | --- | --- |
 | `pnpm dev` | Start Postgres and Redis (`docker-compose.dev.yml`), then the bot with `tsx watch` |
 | `pnpm dev:console` | The console's Next dev server on :7061 (after `pnpm dev` has the databases up) |
+| `pnpm diagnose` | Check a setup: `.env` values, the Slack token, the GitHub App and GitLab token, the bot locally and through `BASE_URL`, the webhook routes. Prints verdicts, never secrets; `--offline`, `--json`. Not `pnpm doctor`, a pnpm built-in |
 | `pnpm dev:site` | The landing page's Next dev server on :7062; needs nothing else running |
 | `pnpm verify` | What CI checks, minus the final build: Prisma client and `packages/*` built, then format, lint, typecheck (operator scripts too) and test. Run it before calling a change done |
 | `pnpm build` / `pnpm test` / `pnpm typecheck` | Every package |
@@ -69,7 +70,8 @@ straight through `slackSender`: replies to whoever asked, and the access DMs (`s
 ## Gotchas
 
 - Never read, print or edit `.env` or a `*.pem` file: they hold live secrets, and `.claude/settings.json`
-  denies it. `.env.example` lists every variable and what it is for.
+  denies it. `.env.example` lists every variable and what it is for; `pnpm diagnose` says which
+  are set and whether they work, without printing them.
 - Never read `process.env` outside `apps/bot/src/config/index.ts`; env carries secrets and runtime
   vars only — [config lives in code](docs/solutions/conventions/config-lives-in-code-env-carries-only-secrets.md).
 - A new env var gets a line in the Zod schema: `apps/bot/src/config/env.ts` (checked at boot), or
