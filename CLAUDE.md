@@ -63,6 +63,8 @@ straight through `slackSender`: replies to whoever asked, and the access DMs (`s
 
 ## Gotchas
 
+- Never read, print or edit `.env` or a `*.pem` file: they hold live secrets, and `.claude/settings.json`
+  denies it. `.env.example` lists every variable and what it is for.
 - Never read `process.env` outside `apps/bot/src/config/index.ts`; env carries secrets and runtime
   vars only — [config lives in code](docs/solutions/conventions/config-lives-in-code-env-carries-only-secrets.md).
 - A new env var gets a line in the Zod schema: `apps/bot/src/config/env.ts` (checked at boot), or
