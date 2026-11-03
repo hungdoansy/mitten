@@ -1,6 +1,25 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
+    "allow": [
+      "Bash(pnpm verify)",
+      "Bash(pnpm build:packages)",
+      "Bash(pnpm check)",
+      "Bash(pnpm check:fix)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm typecheck:scripts)",
+      "Bash(pnpm test)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm --filter @mitten/* test *)",
+      "Bash(pnpm --filter @mitten/* exec jest *)",
+      "Bash(pnpm --filter @mitten/* exec tsc --noEmit *)",
+      "Bash(pnpm diagnose)",
+      "Bash(pnpm diagnose *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)"
+    ],
     "deny": [
       "Read(**/.env)",
       "Edit(**/.env)",
@@ -17,6 +36,16 @@
       "Bash(cat *.pem)",
       "Bash(printenv)",
       "Bash(env)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-file.sh", "timeout": 20 }
+        ]
+      }
     ]
   }
 }
