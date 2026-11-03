@@ -124,6 +124,7 @@ Background and the trade-offs:
 - **Linking:** mitten's **Home** tab in Slack shows *Link GitHub* when linking is on, and "linking
   isn't configured here" when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are not set. After
   linking it shows the GitHub username, and your next comment posts under your Slack name.
+  A 404 on the authorize page for someone who is not the App's owner: see the [FAQ](faq.md).
 - Post a PR link in Slack (see [pr-tracking.md](pr-tracking.md)). The confirmation shows the PR's
   title. If mitten cannot read the PR, it says so: the App is not installed on that repository's
   owner, or the repository is not in the installation's selection.
