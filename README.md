@@ -1,4 +1,8 @@
-# mitten
+<p align="center">
+  <img src="assets/logo/app-icon.png" alt="mitten" width="120" height="120">
+</p>
+
+<h1 align="center">mitten</h1>
 
 mitten is a Slack bot that keeps code review in Slack. Post a GitHub pull request or GitLab merge
 request link in a channel, and every push, review, comment, merge and close is posted as a reply in
