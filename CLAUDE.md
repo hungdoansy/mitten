@@ -2,7 +2,7 @@
 
 mitten is a Slack bot that syncs GitHub pull requests and GitLab merge requests into Slack threads:
 paste a PR link, and every push, review, comment, merge and close posts under it. The system as
-built: [docs/architecture.html](docs/architecture.html). Shared vocabulary: [docs/concepts.md](docs/concepts.md).
+built: [docs/architecture.md](docs/architecture.md) (diagrams for people: `docs/architecture.html`). Shared vocabulary: [docs/concepts.md](docs/concepts.md).
 
 `AGENTS.md` is a symlink to this file, so agents that read that name get the same instructions.
 
@@ -102,8 +102,9 @@ enforces the first, second and last:
 [database](.claude/rules/database-prisma.md), [tests](.claude/rules/testing.md),
 [file naming](.claude/rules/file-naming.md), [console and `/admin`](.claude/rules/console-and-admin-api.md),
 [docs with two copies](.claude/rules/docs.md): the setup guide is `docs/setup.md` (for AI) and the
-site's `/setup` page (for people, `apps/site/src/app/setup/page.tsx`), with the same content;
-change both together. `docs/setup.html` only redirects to the site.
+site's `/setup` page (for people, `apps/site/src/app/setup/page.tsx`); the architecture is
+`docs/architecture.md` and `docs/architecture.html`. Each pair has the same content; change both
+together. `docs/setup.html` only redirects to the site.
 Internal imports use `@/`; type-only imports use `import type`. `docs/solutions/` holds write-ups of
 past problems — search it before changing a documented area.
 

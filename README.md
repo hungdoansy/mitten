@@ -126,7 +126,7 @@ Commands work as `/mitten <command>` or `@mitten <command>`, and reply only to y
 | [Deployment](docs/deployment.md) | Compose, TLS, migrations, upgrades, backups, replicas |
 | [Admin console](docs/console.md) | The optional admin UI |
 | [Regression checklist](docs/regression-checklist.md) | Every feature as a manual test step |
-| [Architecture](docs/architecture.html) | How the pieces fit |
+| [Architecture](docs/architecture.html) ([Markdown](docs/architecture.md)) | How the pieces fit |
 | [Concepts](docs/concepts.md) | The vocabulary used in the code |
 
 ## Contributing and license

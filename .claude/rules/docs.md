@@ -1,5 +1,7 @@
 ---
 paths:
+  - "docs/architecture.md"
+  - "docs/architecture.html"
   - "docs/setup.md"
   - "docs/setup.html"
   - "apps/site/src/app/setup/**"
@@ -7,7 +9,19 @@ paths:
 
 # Docs with two copies
 
-The setup guide exists twice, with the same content. The owner settled this.
+Two documents exist twice, with the same content: one copy designed for people, one in Markdown
+for AI agents and plain-text readers. The owner settled this.
+
+| Document | For people | For AI |
+| --- | --- | --- |
+| Setup guide | the site's `/setup` page | `docs/setup.md` |
+| Architecture | `docs/architecture.html` (SVG diagrams) | `docs/architecture.md` (tables, Mermaid and text diagrams) |
+
+Both pairs follow the same rules: **change one, change the other in the same commit**, and **the
+Markdown is the source of truth when they disagree**. A diagram in the HTML becomes, in the
+Markdown, a table, a Mermaid block or a text sketch carrying every box, label and arrow it shows.
+
+## Setup guide
 
 | Copy | For |
 | --- | --- |
