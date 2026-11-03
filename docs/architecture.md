@@ -62,7 +62,8 @@ workspace.
 **Three ways in, one core, git hosts behind one interface.** Slack events, `/mitten` commands and the
 admin console's `/admin` API all call the same core functions: untracking from the shortcut, the
 command or the console runs one `untrack()`. Pause gates every way in, and the audit log records what
-admins do from the console. Every post into a channel goes through the outbox: core modules queue
+admins do from the console. The optional MCP server (`apps/mcp`), an AI assistant's way in, calls
+`/admin` exactly as the console does. Every post into a channel goes through the outbox: core modules queue
 neutral notices, and the outbox renders and sends them, one at a time per channel (04). On the way
 out, git hosts are reached only through `ProviderAdapter`, and Slack only through the Slack sender,
 the one module that writes to Slack.

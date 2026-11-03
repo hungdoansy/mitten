@@ -24,6 +24,7 @@ mitten runs in Docker next to Postgres and Redis, and needs a public HTTPS addre
 - [GitHub setup](${raw("docs/github-app-setup.md")}): the GitHub App, permissions, events, Enterprise Server
 - [GitLab setup](${raw("docs/gitlab-setup.md")}): webhook, access token, OAuth application, self-managed
 - [Admin console](${raw("docs/console.md")}): the optional admin UI
+- [MCP server](${raw("docs/mcp.md")}): connect an AI assistant to a running mitten, to ask about it or act on it
 - [Source code](${REPO}): instructions for coding agents are in AGENTS.md
 `
 

@@ -1,6 +1,7 @@
 ---
 paths:
   - "apps/console/**"
+  - "apps/mcp/**"
   - "apps/bot/src/http/admin/**"
   - "apps/bot/src/services/admin/**"
   - "apps/bot/src/services/pause.ts"
@@ -23,6 +24,12 @@ reversing one is the owner's call. The operator's view is [docs/console.md](../.
   `apps/console/src/lib/bot-api.ts`. No console file imports `apps/bot`, `@mitten/db`, `ioredis` or
   `bull`; `apps/console/src/lib/__tests__/no-direct-data.test.ts` fails CI otherwise. One gateway
   means one place runs the checks.
+- **`apps/mcp` is a second `/admin` client, held to the same rules.** It mints the console's JWT
+  (`apps/mcp/src/bot-api.ts`) for the admin its settings name, imports only `@mitten/wire` from the
+  workspace (`apps/mcp/src/__tests__/no-direct-data.test.ts`), and offers its write tools only with
+  `MITTEN_MCP_WRITES=on`. A new `/admin` route an assistant has a use for gets a tool in
+  `apps/mcp/src/tools.ts`. The bot cannot tell its calls from the console's: both are "from the
+  admin console". Operator's view: [docs/mcp.md](../../docs/mcp.md).
 - **A console action runs the same bot function a Slack command does.** Untrack from the shortcut,
   `/mitten untrack` and the console's Stop all call `untrack()` in
   `apps/bot/src/services/slack/untrack.ts`, which stops the trackings at once and queues the same

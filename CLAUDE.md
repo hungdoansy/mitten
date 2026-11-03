@@ -16,6 +16,7 @@ A pnpm workspace on **pnpm 11.1.3 and Node 24.22.2**, pinned to the exact patch 
 | `apps/bot` (`@mitten/bot`) | The bot: Slack surface, webhooks, queues, provider adapters |
 | `apps/console` (`@mitten/console`) | Next.js 16 admin UI. Slack sign-in plus an email allowlist; reads and acts only through the bot's `/admin` API |
 | `apps/site` (`@mitten/site`) | The landing page and the setup guide (`/setup`): Next.js 16 exported to static HTML (`out/`), deployed to GitHub Pages by `pages.yml` |
+| `apps/mcp` (`@mitten/mcp`) | MCP server for AI assistants: reads and acts through the bot's `/admin` API as one console admin, like the console. [docs/mcp.md](docs/mcp.md) |
 | `packages/wire` (`@mitten/wire`) | What goes over the wire between bot and console: the `/admin` request and response types, and the parsers both sides use. No Prisma |
 | `packages/db` (`@mitten/db`) | Prisma schema, migrations and the generated client; the bot is its only consumer |
 
@@ -26,10 +27,10 @@ A pnpm workspace on **pnpm 11.1.3 and Node 24.22.2**, pinned to the exact patch 
 - **`apps/site` is static and standalone**: no server code, no workspace imports. The only shared files
   are the emoji in `assets/emoji/` and `docs/setup.md`, which the build publishes as `/setup.md`
   next to `/llms.txt`, the site's index for AI agents.
-- **The bot is the only way into Postgres, Redis and Bull.** `apps/console` never imports `apps/bot`,
-  `@mitten/db`, `ioredis` or `bull` (`src/lib/__tests__/no-direct-data.test.ts`); it calls `/admin`
-  through `src/lib/bot-api.ts`, and a console action runs the same bot function a Slack command does.
-  Shapes both need go in `@mitten/wire`.
+- **The bot is the only way into Postgres, Redis and Bull.** `apps/console` and `apps/mcp` never import
+  `apps/bot`, `@mitten/db`, `ioredis` or `bull` (each has a `no-direct-data.test.ts`); they call
+  `/admin` through their `bot-api.ts`, and an action there runs the same bot function a Slack command
+  does. Shapes they share with the bot go in `@mitten/wire`.
 - **Every console page, route handler and server action calls a guard** (`requireAdmin*` in
   `apps/console/src/lib/auth/guards.ts`); `src/lib/auth/__tests__/coverage.test.ts` fails CI otherwise.
 - **`db:migrate` stays a script of `apps/bot`**: the image runs `pnpm run db:migrate` from its WORKDIR.

@@ -125,6 +125,7 @@ Commands work as `/mitten <command>` or `@mitten <command>`, and reply only to y
 | [GitLab setup](docs/gitlab-setup.md) | Webhook, access token, OAuth application, self-managed |
 | [Deployment](docs/deployment.md) | Compose, TLS, migrations, upgrades, backups, replicas |
 | [Admin console](docs/console.md) | The optional admin UI |
+| [MCP server](docs/mcp.md) | Ask an AI assistant about mitten, or have it act, through `/admin` |
 | [Regression checklist](docs/regression-checklist.md) | Every feature as a manual test step |
 | [Architecture](docs/architecture.html) ([Markdown](docs/architecture.md)) | How the pieces fit |
 | [Concepts](docs/concepts.md) | The vocabulary used in the code |

@@ -145,3 +145,12 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] **Users** → filter by kind, tracking and refused; a person's name opens their page; a git username opens its profile on the host.
 - [ ] **User** page → turn off, turn on, reset to default → the badge and the line under it say where the answer comes from; each is in the audit log and the person's activity.
 - [ ] User page: **PRs they started** → Pull requests filtered **Started by** that person.
+
+## MCP server
+
+- [ ] Start `apps/mcp` with no settings → it exits naming each missing variable.
+- [ ] Add it to Claude Code with writes off → only the read tools are listed; "what is mitten tracking?" answers from `list_trackings`.
+- [ ] Wrong `CONSOLE_API_SECRET` → each tool says to check it; an email off `CONSOLE_ADMIN_EMAILS` → says to check that.
+- [ ] Bot stopped → each tool says the bot could not be reached at `MITTEN_BOT_URL`.
+- [ ] Writes on, ask it to stop a PR → 🛑 in the thread "from the admin console"; the audit log names `MITTEN_ADMIN_EMAIL`.
+- [ ] Writes on, pause and resume → same as the console's buttons, both in the audit log.

@@ -1,0 +1,15 @@
+{
+  "$comment": "CommonJS like apps/bot, but node16 resolution: the MCP SDK is reached only through its package `exports` subpaths (`@modelcontextprotocol/sdk/server/mcp.js`), which node10 ignores.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "node16",
+    "moduleResolution": "node16",
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["./src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}
