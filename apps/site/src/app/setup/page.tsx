@@ -129,6 +129,7 @@ function Section({
 
 const TOC: { id: string; label: string; n?: number }[] = [
   { id: "what-you-need", label: "What you need" },
+  { id: "with-an-agent", label: "With an AI agent" },
   { id: "step-1", n: 1, label: "Download, start .env" },
   { id: "step-2", n: 2, label: "Public address" },
   { id: "step-3", n: 3, label: "Slack app" },
@@ -245,6 +246,76 @@ export default function SetupPage() {
               Keep your computer awake while mitten runs: when it sleeps, the tunnel closes and Slack, GitHub and GitLab
               cannot reach mitten.
             </p>
+          </Section>
+
+          <Section id="with-an-agent" eyebrow="optional" title="Set it up with an AI agent">
+            <p>
+              An AI coding agent (Claude Code, Codex, Cursor) opened in the <C>mitten</C> folder can run the terminal
+              parts of this guide while you do the browser parts. Ask it: <em>Follow docs/setup.md with me.</em> Who
+              does what:
+            </p>
+            <Table
+              head={["Step", "You, in a browser or editor", "The agent, in the terminal"]}
+              rows={[
+                [
+                  "What you need",
+                  "Install Docker Desktop and ngrok; have the accounts",
+                  "Check that Docker, git, ngrok and openssl are installed",
+                ],
+                [
+                  "1",
+                  <>
+                    Open <C>.env</C> in an editor
+                  </>,
+                  <>
+                    Clone mitten; <C>cp .env.example .env</C>
+                  </>,
+                ],
+                [
+                  "2",
+                  <>
+                    Run ngrok’s authtoken command (2.1); claim the domain (2.2); set <C>BASE_URL</C> (2.4)
+                  </>,
+                  "Start the tunnel and keep it running (2.3)",
+                ],
+                [
+                  "3",
+                  "Create and install the app; copy its token and secret (3.3 to 3.8)",
+                  <>
+                    Put <C>YOUR_HOST</C> in the manifest; remove <C>redirect_urls</C> (3.1, 3.2)
+                  </>,
+                ],
+                ["4, 5, 6", "Everything: the forms, the secrets, the tokens", "Nothing"],
+                ["7", "Check the lines it lists", "Nothing"],
+                [
+                  "8",
+                  "Nothing",
+                  <>
+                    Everything, ending with <C>pnpm diagnose</C> (8.6)
+                  </>,
+                ],
+                [
+                  "9, 10",
+                  "Everything: Retry, Redeliver, Test, then try it in Slack",
+                  <>
+                    <C>pnpm diagnose</C> after each fix
+                  </>,
+                ],
+                [
+                  "Admin console",
+                  <>
+                    The redirect URL (2); the console’s <C>.env</C> lines (3)
+                  </>,
+                  "The second tunnel (1); building (4); starting it (5)",
+                ],
+              ]}
+            />
+            <Note>
+              <U>Secrets stay out of the chat.</U> Paste tokens and keys into <C>.env</C> yourself, never into the
+              conversation: what you type to an agent goes to its provider. The agent does not read <C>.env</C> either;
+              mitten’s agent instructions forbid it. <C>pnpm diagnose</C> tells it which values are set and whether they
+              work, without printing them.
+            </Note>
           </Section>
 
           <Section
@@ -724,6 +795,19 @@ export default function SetupPage() {
                   <U>online</U>.
                 </p>
               </Item>
+              <Item>
+                <p>
+                  <U>Optional: check everything at once.</U> With <A href="https://nodejs.org">Node.js 24</A> and{" "}
+                  <A href="https://pnpm.io/installation">pnpm</A> installed:
+                </p>
+                <CopyCommand command="pnpm install" />
+                <CopyCommand command="pnpm diagnose" />
+                <p>
+                  It checks every <C>.env</C> value, the Slack token, the GitHub App or GitLab token, and that mitten
+                  answers both directly and through ngrok: one line per check, naming what to fix. It never prints a
+                  secret.
+                </p>
+              </Item>
             </Steps>
           </Section>
 
@@ -800,6 +884,9 @@ export default function SetupPage() {
               <Item>
                 The confirmation says mitten <U>can’t read</U> the PR: the GitHub App is not installed on that
                 repository (step 4.7), or the GitLab token cannot see that project.
+              </Item>
+              <Item>
+                Anything else: <C>pnpm diagnose</C> (step 8.6) names what is wrong.
               </Item>
               <Item>
                 More: <A href={doc("docs/slack-app-setup.md#troubleshooting")}>Slack troubleshooting</A>.

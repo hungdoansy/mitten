@@ -36,6 +36,29 @@ optional web UI you can add at any time, in the last step.
 Keep your computer awake while mitten runs: when it sleeps, the tunnel closes and Slack, GitHub and
 GitLab cannot reach mitten.
 
+## Optional: set it up with an AI agent
+
+An AI coding agent (Claude Code, Codex, Cursor) opened in the `mitten` folder can run the terminal
+parts of this guide while you do the browser parts. Ask it: *Follow docs/setup.md with me.* Who
+does what:
+
+| Step | You, in a browser or editor | The agent, in the terminal |
+| --- | --- | --- |
+| What you need | Install Docker Desktop and ngrok; have the accounts | Check that Docker, git, ngrok and openssl are installed |
+| 1 | Open `.env` in an editor | Clone mitten; `cp .env.example .env` |
+| 2 | Run ngrok's authtoken command (2.1); claim the domain (2.2); set `BASE_URL` (2.4) | Start the tunnel and keep it running (2.3) |
+| 3 | Create and install the app; copy its token and secret (3.3 to 3.8) | Put `YOUR_HOST` in the manifest; remove `redirect_urls` (3.1, 3.2) |
+| 4, 5, 6 | Everything: the forms, the secrets, the tokens | Nothing |
+| 7 | Check the lines it lists | Nothing |
+| 8 | Nothing | Everything, ending with `pnpm diagnose` (8.6) |
+| 9, 10 | Everything: Retry, Redeliver, Test, then try it in Slack | `pnpm diagnose` after each fix |
+| Admin console | The redirect URL (2); the console's `.env` lines (3) | The second tunnel (1); building (4); starting it (5) |
+
+**Secrets stay out of the chat.** Paste tokens and keys into `.env` yourself, never into the
+conversation: what you type to an agent goes to its provider. The agent does not read `.env`
+either; mitten's agent instructions forbid it. `pnpm diagnose` tells it which values are set and
+whether they work, without printing them.
+
 ## 1. Download mitten and start `.env`
 
 1. Download the code and go into it:
@@ -348,6 +371,21 @@ mitten's image is not published yet, so Docker builds it from your download.
    Both print Postgres and Redis as up. If only the second fails, check that the ngrok window still
    says **online**.
 
+6. **Optional: check everything at once.** With [Node.js 24](https://nodejs.org) and
+   [pnpm](https://pnpm.io/installation) installed:
+
+   ```bash
+   pnpm install
+   ```
+
+   ```bash
+   pnpm diagnose
+   ```
+
+   It checks every `.env` value, the Slack token, the GitHub App or GitLab token, and that mitten
+   answers both directly and through ngrok: one line per check, naming what to fix. It never prints
+   a secret.
+
 ## 9. Connect Slack, GitHub and GitLab to mitten
 
 1. **Slack**: in the app's settings, **Event Subscriptions** → next to **Request URL**, **Retry**.
@@ -401,6 +439,7 @@ If nothing happens:
   from the manifest.
 - The confirmation says mitten **can't read** the PR: the GitHub App is not installed on that
   repository (step 4.7), or the GitLab token cannot see that project.
+- Anything else: `pnpm diagnose` (step 8.6) names what is wrong.
 - More: [Slack troubleshooting](slack-app-setup.md#troubleshooting).
 
 ## Stopping and starting again
