@@ -74,10 +74,10 @@ const Mention = ({ children }: { children: ReactNode }) => (
   <span className="rounded-[3px] bg-sl-mention px-0.5 text-sl-link">@{children}</span>
 )
 
-/** A message attachment: the colored bar the bot puts beside someone's own words. */
-const Bar = ({ color, children }: { color: string; children: ReactNode }) => (
+/** A message attachment: the gray bar the bot puts beside what it posts. */
+const Bar = ({ children }: { children: ReactNode }) => (
   <div className="mt-1 flex gap-3">
-    <span aria-hidden="true" className="w-1 shrink-0 rounded-full" style={{ background: color }} />
+    <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-[var(--bar-gray)]" />
     <div className="min-w-0 py-0.5">{children}</div>
   </div>
 )
@@ -106,7 +106,17 @@ const REPLIES: Reply[] = [
     who: EMMA,
     time: "10:14 AM",
     body: (
-      <Bar color="var(--bar-gray)">
+      <p>
+        <Emoji>✏️</Emoji> Requested changes
+      </p>
+    ),
+  },
+  {
+    who: EMMA,
+    time: "10:14 AM",
+    grouped: true,
+    body: (
+      <Bar>
         <p>Should this cap come from config instead?</p>
         <pre className="mt-1.5 overflow-x-auto rounded border border-sl-line bg-sl-code px-2.5 py-2 text-[12px] leading-relaxed">
           {"> ts\nconst MAX_RETRIES = 5"}
@@ -116,20 +126,10 @@ const REPLIES: Reply[] = [
     ),
   },
   {
-    who: EMMA,
-    time: "10:15 AM",
-    grouped: true,
-    body: (
-      <p>
-        <Emoji>✏️</Emoji> Requested changes
-      </p>
-    ),
-  },
-  {
     who: MITTEN,
     time: "10:41 AM",
     body: (
-      <Bar color="var(--bar-blue)">
+      <Bar>
         <p>
           <Mention>Ben Turner</Mention> pushed changes
         </p>
@@ -144,7 +144,7 @@ const REPLIES: Reply[] = [
         <p>
           <Emoji>✅</Emoji> Approved
         </p>
-        <Bar color="var(--bar-gray)">
+        <Bar>
           <p>Reads much better now, thanks.</p>
         </Bar>
       </>
@@ -212,7 +212,7 @@ export function ThreadDemo() {
     <figure
       className="demo relative"
       style={{ "--count": REPLIES.length, "--gap": "16px" } as CSSProperties}
-      aria-label="An example Slack thread: a pull request link, then a reviewer joining, a review comment, requested changes, a push, an approval and the merge, each posted as a reply."
+      aria-label="An example Slack thread: a pull request link, then a reviewer joining, requested changes, a review comment, a push, an approval and the merge, each posted as a reply."
     >
       <div
         aria-hidden="true"

@@ -31,10 +31,8 @@ export const MAX_BODY_SCAN_LENGTH = 20_000
 /** How long a person's activity stays on the console's user page; the daily cleanup deletes older lines. */
 export const USER_ACTIVITY_DAYS = 90
 
-export const COLORS = {
-  COMMENTED: "#9ca3af",
-  PUSHED: "#3b82f6",
-} as const
+/** The bar beside every attachment: one gray, whatever the event. */
+export const ATTACHMENT_COLOR = "#9ca3af"
 
 /** What a paused bot tells someone who asked it for something (`services/pause.ts`). */
 export const PAUSED_TEXT = "⏸️ mitten is paused by an admin, so it is not tracking or posting right now."

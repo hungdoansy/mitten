@@ -1,4 +1,4 @@
-import { COLORS, MAX_BODY_SCAN_LENGTH, MAX_TRUNCATION_LENGTH } from "@/constants"
+import { ATTACHMENT_COLOR, MAX_BODY_SCAN_LENGTH, MAX_TRUNCATION_LENGTH } from "@/constants"
 import type { PrEvent, PrRef, ProviderKind } from "@/providers/types"
 import type { SlackSender } from "@/services/mentions"
 import { type MentionTags, proseLineToMrkdwn, stripHtmlComments, tableLength, tableToMrkdwn } from "@/utils/markdown"
@@ -181,7 +181,7 @@ export function formatCommented(
   // The attachment's blocks keep the View link in a context line. Slack rejects a section with
   // empty text, so no body, no section.
   const attachment = {
-    color: COLORS.COMMENTED,
+    color: ATTACHMENT_COLOR,
     blocks: [
       ...(body ? [{ type: "section", text: { type: "mrkdwn", text: body } }] : []),
       { type: "context", elements: [{ type: "mrkdwn", text: `<${event.url}|${label}>` }] },
@@ -207,8 +207,8 @@ export function formatReviewed(event: Extract<PrEvent, { type: "reviewed" }>, me
   return headedPost(
     `${verdict.emoji} ${said}`,
     `${event.actor.username} ${verdict.verb} ${refLabel(event.ref)}`,
-    // Gray like a comment's: the header's emoji carries the verdict.
-    body ? { color: COLORS.COMMENTED, text: body, mrkdwn_in: ["text" as const] } : null,
+    // The header's emoji carries the verdict; the bar is the same gray as every attachment.
+    body ? { color: ATTACHMENT_COLOR, text: body, mrkdwn_in: ["text" as const] } : null,
     mentions.sender
   )
 }
@@ -235,7 +235,7 @@ export function formatPushed(event: Extract<PrEvent, { type: "pushed" }>, mentio
     text: "",
     attachments: [
       {
-        color: COLORS.PUSHED,
+        color: ATTACHMENT_COLOR,
         fallback: `${event.actor.username} pushed changes to ${refLabel(event.ref)}`,
         text: `${mentions.actor} pushed changes`,
         mrkdwn_in: ["text" as const],

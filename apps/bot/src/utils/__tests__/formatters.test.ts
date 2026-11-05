@@ -1,4 +1,4 @@
-import { COLORS, MAX_TRUNCATION_LENGTH } from "@/constants"
+import { ATTACHMENT_COLOR, MAX_TRUNCATION_LENGTH } from "@/constants"
 import {
   formatEvent,
   indefiniteArticle,
@@ -345,7 +345,7 @@ describe("formatEvent", () => {
 
   it("puts only the comment's own text and the View link in the gray attachment", () => {
     const msg = formatEvent(commentOn(github, "nit"), linked)
-    expect(msg.attachments?.[0].color).toBe(COLORS.COMMENTED)
+    expect(msg.attachments?.[0].color).toBe(ATTACHMENT_COLOR)
     expect(msg.attachments?.[0].blocks.map((b: { type: string }) => b.type)).toEqual(["section", "context"])
     expect(msg.attachments?.[0].blocks[0].text.text).toBe("nit")
   })
@@ -392,7 +392,7 @@ describe("formatEvent", () => {
       linked
     )
     expect(msg.attachments?.[0].text).toBe("line one")
-    expect(msg.attachments?.[0].color).toBe(COLORS.COMMENTED)
+    expect(msg.attachments?.[0].color).toBe(ATTACHMENT_COLOR)
     expect(msg.attachments?.[0].fallback).toBe("octocat approved acme/api#42")
   })
 
@@ -402,14 +402,14 @@ describe("formatEvent", () => {
       linked
     )
     expect(header(msg)).toBe(":pencil2: <@U1> requested changes")
-    expect(msg.attachments?.[0].color).toBe(COLORS.COMMENTED)
+    expect(msg.attachments?.[0].color).toBe(ATTACHMENT_COLOR)
     expect(msg.text).toBe("octocat requested changes on acme/api#42")
   })
 
   it("uses the commented color and verdict for a commented review", () => {
     const msg = formatEvent({ type: "reviewed", ref: github, actor: octocat, state: "commented", body: "hm" }, linked)
     expect(header(msg)).toBe(":speech_balloon: <@U1> reviewed")
-    expect(msg.attachments?.[0].color).toBe(COLORS.COMMENTED)
+    expect(msg.attachments?.[0].color).toBe(ATTACHMENT_COLOR)
   })
 
   it("reports a withdrawn GitLab approval", () => {
@@ -445,6 +445,7 @@ describe("formatEvent", () => {
 
   it("puts the pusher in a push", () => {
     const msg = formatEvent({ type: "pushed", ref: github, actor: octocat, headSha: "abc" }, linked)
+    expect(msg.attachments?.[0].color).toBe(ATTACHMENT_COLOR)
     expect(msg.attachments?.[0].text).toBe("<@U1> pushed changes")
     expect(msg.attachments?.[0].fallback).toBe("octocat pushed changes to acme/api#42")
   })
