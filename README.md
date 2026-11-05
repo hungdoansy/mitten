@@ -30,7 +30,7 @@ console changes those defaults, or switches one channel or person. See
 
 ## Quickstart
 
-**New to mitten? Follow [the setup guide](https://hungdoansy.github.io/mitten/setup)** (also in
+**New to mitten? Follow [the setup guide](https://mitten-slack-app.vercel.app/setup)** (also in
 Markdown: [docs/setup.md](docs/setup.md)): every step from nothing to a running bot on your own
 machine with ngrok, including where each `.env` value comes from. The admin console is
 optional and comes last. The short version, for a server:
@@ -122,7 +122,7 @@ Commands work as `/mitten <command>` or `@mitten <command>`, and reply only to y
 
 | Guide | Covers |
 | --- | --- |
-| [Setup from scratch](https://hungdoansy.github.io/mitten/setup) ([Markdown](docs/setup.md)) | Every step to a running bot, on your machine with ngrok |
+| [Setup from scratch](https://mitten-slack-app.vercel.app/setup) ([Markdown](docs/setup.md)) | Every step to a running bot, on your machine with ngrok |
 | [Using mitten](docs/pr-tracking.md) | Tracking, what gets posted, commands, linking |
 | [Slack app setup](docs/slack-app-setup.md) | The manifest, secrets, custom emoji, scopes |
 | [GitHub setup](docs/github-app-setup.md) | The GitHub App, permissions, events, Enterprise Server |
