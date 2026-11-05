@@ -65,8 +65,7 @@ describe("parseGitlabWebhook — Merge Request Hook", () => {
     ["mr-approval.json", "approved"],
     ["mr-unapproval.json", "unapproved"],
   ])("maps a user's %s to reviewed/%s", (name, state) => {
-    // authorId is the MR's author (object_attributes.author_id), here also the approver.
-    expect(events(name)).toEqual([{ type: "reviewed", ref: MR_REF, actor: MR_ACTOR, state, authorId: "1" }])
+    expect(events(name)).toEqual([{ type: "reviewed", ref: MR_REF, actor: MR_ACTOR, state }])
   })
 
   it("drops a system approval reset caused by a push", () => {
@@ -95,8 +94,6 @@ describe("parseGitlabWebhook — Note Hook", () => {
       actor: { providerUserId: "1", username: "root" },
       body: "This MR needs work.",
       url: "http://example.com/gitlab-org/gitlab-test/merge_requests/1#note_1244",
-      // The MR's author (merge_request.author_id), not the note's own author_id (the commenter).
-      authorId: "8",
     })
   })
 

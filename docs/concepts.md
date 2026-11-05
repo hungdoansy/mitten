@@ -86,9 +86,8 @@ the same moment.
 ## Account link
 
 A Slack user's verified account on one provider's host (`AccountLink`), made through that host's
-OAuth. It lets mitten write the user as a Slack mention in threads, tag them where a comment
-@-mentions them on the host, and cc them on reviews and comments on PRs they authored; tracking
-never needs one. A
+OAuth. It lets mitten write the user as a Slack mention in threads and tag them where a comment
+@-mentions them on the host; tracking never needs one. A
 user without one is offered a link once per provider (the link nudge).
 
 ## Channel on or off

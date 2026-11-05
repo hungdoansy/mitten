@@ -94,17 +94,19 @@ provider to link or unlink.
 ## Linking your account
 
 Without linking, mitten writes whoever pushed, reviewed, commented or merged as plain `@username`.
-After you link, three things change. Your comments, reviews, merges and closes post under your
+After you link, two things change. Your comments, reviews, merges and closes post under your
 own Slack name and avatar (Slack still tags them as an app post), and your pushes show as your
-Slack `@mention`. When someone else reviews or comments on a PR you opened, the post adds
-`cc @you`, so Slack notifies you. And when a comment or review @-mentions you on GitHub or GitLab,
-that `@you` becomes your Slack mention in the post, in place, so Slack notifies you there too.
+Slack `@mention`. And when a comment or review @-mentions you on GitHub or GitLab, that `@you`
+becomes your Slack mention in the post, in place, so Slack notifies you.
 Someone who has not linked stays plain `@username`.
+
+Whoever posted the PR link needs none of this to hear about it: every update is a reply in the
+thread they started, and Slack notifies them as it does for any reply. mitten does not mention a
+PR's author separately.
 
 A mention counts only where the host would notify: not in code, not in an email address, not a
 team or group (`@org/team`). mitten matches the username you had when you linked; after renaming
-on the host, link again. The author is not cc'd on a post whose text already tags them. Slack may
-not notify someone who is not in the channel.
+on the host, link again. Slack may not notify someone who is not in the channel.
 
 Run `/mitten link github` (or `gitlab`), follow the link, and approve. mitten then shows which Slack
 user the account will be linked to; check that it is you and press **Connect**, and mitten DMs you

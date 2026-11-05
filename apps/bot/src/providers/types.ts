@@ -37,8 +37,6 @@ export type PrEvent =
       state: "approved" | "changes_requested" | "commented" | "unapproved"
       body?: string
       url?: string
-      /** The PR author's provider user id, so a linked author is mentioned on someone else's review. */
-      authorId?: string
       /** Usernames the body @-mentions, by the host's own rules; a linked one is tagged in Slack. */
       mentioned?: string[]
     }
@@ -49,7 +47,6 @@ export type PrEvent =
       body: string
       url: string
       path?: string
-      authorId?: string
       /** Usernames the body @-mentions, by the host's own rules; a linked one is tagged in Slack. */
       mentioned?: string[]
     }

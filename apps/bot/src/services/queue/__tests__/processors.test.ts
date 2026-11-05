@@ -6,11 +6,9 @@ jest.mock("@/services/cache", () => ({
   },
 }))
 const mockResolveActor = jest.fn()
-const mockResolveLinkedSlackMention = jest.fn()
 const mockResolveMentionedUsers = jest.fn(async () => new Map<string, string>())
 jest.mock("@/services/mentions", () => ({
   resolveActor: (...args: unknown[]) => mockResolveActor(...args),
-  resolveLinkedSlackMention: (...args: unknown[]) => mockResolveLinkedSlackMention(...args),
   resolveMentionedUsers: (...args: unknown[]) => mockResolveMentionedUsers(...(args as [])),
 }))
 
@@ -52,7 +50,6 @@ describe("processDelivery: the git stage queues neutral notices", () => {
   beforeEach(() => {
     enqueueNotice.mockClear()
     mockResolveActor.mockReset().mockResolvedValue({ mention: "<@U1>" })
-    mockResolveLinkedSlackMention.mockReset().mockResolvedValue(null)
     mockResolveMentionedUsers.mockReset().mockResolvedValue(new Map())
     getTrackedPRs.mockReset().mockResolvedValue(tracked(3))
     countTrackedInThread.mockReset().mockResolvedValue(1)
@@ -81,34 +78,6 @@ describe("processDelivery: the git stage queues neutral notices", () => {
     expect(eventNotice()).toEqual({ kind: "event", event: comment, mentions: { actor: "<@U1>" }, sharedThread: false })
   })
 
-  describe("cc'ing the PR author", () => {
-    it("cc's a linked author on someone else's comment", async () => {
-      mockResolveLinkedSlackMention.mockResolvedValue("<@UAUTHOR>")
-      await processDelivery("github", delivery({ ...comment, authorId: "2" }), deps)
-      expect(mockResolveLinkedSlackMention).toHaveBeenCalledWith("github", "github.com", "2")
-      expect(eventNotice().mentions.author).toBe("<@UAUTHOR>")
-    })
-
-    it("leaves an unlinked author out", async () => {
-      await processDelivery("github", delivery({ ...comment, authorId: "2" }), deps)
-      expect(eventNotice().mentions).not.toHaveProperty("author")
-    })
-
-    it("never cc's the author on their own comment", async () => {
-      mockResolveLinkedSlackMention.mockResolvedValue("<@UAUTHOR>")
-      await processDelivery("github", delivery({ ...comment, authorId: "1" }), deps)
-      expect(mockResolveLinkedSlackMention).not.toHaveBeenCalled()
-      expect(eventNotice().mentions).not.toHaveProperty("author")
-    })
-
-    it("cc's a linked author on a review", async () => {
-      mockResolveLinkedSlackMention.mockResolvedValue("<@UAUTHOR>")
-      const reviewed: PrEvent = { type: "reviewed", ref, actor: actor("octocat"), state: "approved", authorId: "2" }
-      await processDelivery("github", delivery(reviewed), deps)
-      expect(eventNotice().mentions.author).toBe("<@UAUTHOR>")
-    })
-  })
-
   describe("tagging the people a comment mentions", () => {
     it("looks up the usernames the adapter found and carries the linked ones as JSON-safe pairs", async () => {
       mockResolveMentionedUsers.mockResolvedValue(new Map([["alice", "<@UALICE>"]]))
@@ -120,17 +89,6 @@ describe("processDelivery: the git stage queues neutral notices", () => {
       expect(eventNotice().mentions.inBody).toEqual([["alice", "<@UALICE>"]])
       // Survives the JSON round trip Bull puts job data through.
       expect(JSON.parse(JSON.stringify(eventNotice())).mentions.inBody).toEqual([["alice", "<@UALICE>"]])
-    })
-
-    it("does not cc an author the body already tags", async () => {
-      mockResolveLinkedSlackMention.mockResolvedValue("<@UAUTHOR>")
-      mockResolveMentionedUsers.mockResolvedValue(new Map([["dana", "<@UAUTHOR>"]]))
-      const mentioning: PrEvent = { ...comment, body: "@dana fixed", mentioned: ["dana"], authorId: "2" }
-
-      await processDelivery("github", delivery(mentioning), deps)
-
-      expect(eventNotice().mentions).not.toHaveProperty("author")
-      expect(eventNotice().mentions.inBody).toEqual([["dana", "<@UAUTHOR>"]])
     })
   })
 

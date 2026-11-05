@@ -10,7 +10,7 @@ jest.mock("@/utils/logger", () => ({
 const mockUsersInfo = jest.fn()
 jest.mock("@/services/slack", () => ({ slackService: { getClient: () => ({ users: { info: mockUsersInfo } }) } }))
 
-import { resolveActor, resolveLinkedSlackMention, resolveMentionedUsers } from "@/services/mentions"
+import { resolveActor, resolveMentionedUsers } from "@/services/mentions"
 
 describe("resolveActor", () => {
   beforeEach(() => {
@@ -74,23 +74,6 @@ describe("resolveActor", () => {
   it("skips the lookup for an actor with no host user id", async () => {
     await expect(resolveActor("github", "github.com", "", "octocat")).resolves.toEqual({ mention: "@octocat" })
     expect(mockFindUnique).not.toHaveBeenCalled()
-  })
-})
-
-describe("resolveLinkedSlackMention", () => {
-  beforeEach(() => mockFindUnique.mockReset())
-
-  it("mentions a linked user", async () => {
-    mockFindUnique.mockResolvedValue({ slackUserId: "U9" })
-    await expect(resolveLinkedSlackMention("github", "github.com", "2")).resolves.toBe("<@U9>")
-  })
-
-  it.each([
-    ["unlinked", () => mockFindUnique.mockResolvedValue(null)],
-    ["a failed lookup", () => mockFindUnique.mockRejectedValue(new Error("db down"))],
-  ])("answers null for %s, so nobody unlinked is named", async (_case, arrange) => {
-    arrange()
-    await expect(resolveLinkedSlackMention("github", "github.com", "2")).resolves.toBeNull()
   })
 })
 

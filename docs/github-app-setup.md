@@ -60,7 +60,7 @@ mitten only receives events from, and can only read, the repositories you pick h
 ## 4. Optional: account linking
 
 Linking ties a GitHub account to a Slack user. A linked person's comments, reviews, merges and closes
-post under their own Slack name and avatar, and they are cc'd on reviews and comments on their PRs.
+post under their own Slack name and avatar.
 Each person links themselves from mitten's **Home** tab in Slack, or with `/mitten link github`.
 
 1. On the App's page, under **Identifying and authorizing users**, set **Callback URL** to

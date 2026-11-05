@@ -638,8 +638,8 @@ export default function SetupPage() {
           <Section id="step-6" step={6} eyebrow="optional" title="Account linking">
             <p>
               Linking lets each person connect their GitHub or GitLab account to Slack, so their comments and reviews
-              post under their own Slack name and avatar, and they are cc’d on activity on their PRs. mitten works
-              without it, and you can add it later. Skip to <A href="#step-7">step 7</A> to leave it off.
+              post under their own Slack name and avatar. mitten works without it, and you can add it later. Skip to{" "}
+              <A href="#step-7">step 7</A> to leave it off.
             </p>
             <Steps>
               <Item>

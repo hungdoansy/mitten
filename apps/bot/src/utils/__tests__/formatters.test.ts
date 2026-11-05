@@ -343,11 +343,6 @@ describe("formatEvent", () => {
     expect(msg.attachments?.[0].fallback).toBe("octocat commented on acme/api#42")
   })
 
-  it("keeps the cc in a header when a linked commenter posts as themselves", () => {
-    const msg = formatEvent(commentOn(github), { ...asAlice, author: "<@U2>" })
-    expect(header(msg)).toBe("cc <@U2>")
-  })
-
   it("puts only the comment's own text and the View link in the gray attachment", () => {
     const msg = formatEvent(commentOn(github, "nit"), linked)
     expect(msg.attachments?.[0].color).toBe(COLORS.COMMENTED)

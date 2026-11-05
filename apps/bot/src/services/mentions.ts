@@ -29,19 +29,6 @@ async function linkedSlackUserId(provider: ProviderKind, host: string, providerU
 }
 
 /**
- * `<@U…>` for a provider user who linked that account, else null. Used directly for people who
- * did not act, such as a PR's author, where an unlinked name would only be noise.
- */
-export async function resolveLinkedSlackMention(
-  provider: ProviderKind,
-  host: string,
-  providerUserId: string
-): Promise<string | null> {
-  const slackUserId = await linkedSlackUserId(provider, host, providerUserId)
-  return slackUserId ? `<@${slackUserId}>` : null
-}
-
-/**
  * The Slack mention for each username a comment @-mentions who linked that account, keyed by the
  * lowercased username (hosts compare usernames without case). Unlinked names are simply absent,
  * so they stay plain text. A lookup error answers an empty map: tags are a courtesy, never a

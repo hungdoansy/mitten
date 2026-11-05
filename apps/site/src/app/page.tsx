@@ -105,8 +105,8 @@ const DETAILS: { title: string; text: ReactNode }[] = [
     text: "Link your GitHub or GitLab account from mitten’s Home tab, and your comments, reviews and merges post under your own Slack name and photo.",
   },
   {
-    title: "The author hears about it",
-    text: "When the PR’s author has linked their account, reviews and comments on it cc them.",
+    title: "Whoever posted it hears about it",
+    text: "Every update is a reply in the thread they started, so Slack notifies them like any other reply.",
   },
   {
     title: "The channel sees what’s done",
@@ -190,7 +190,7 @@ const STEPS: { title: string; text: ReactNode; command?: string }[] = [
 
 const COMMANDS = [
   ["/mitten status", "What’s tracked here, and your linked accounts"],
-  ["/mitten link github", "Post as yourself, and get cc’d on your PRs"],
+  ["/mitten link github", "Post under your own Slack name and photo"],
   ["@mitten untrack", "In a tracked thread: stop following its PRs"],
 ]
 

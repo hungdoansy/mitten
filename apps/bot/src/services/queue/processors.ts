@@ -2,7 +2,7 @@ import type Queue from "bull"
 
 import type { ParsedDelivery, PrEvent, ProviderKind } from "@/providers/types"
 import { type TrackedPR, cacheService } from "@/services/cache"
-import { resolveActor, resolveLinkedSlackMention, resolveMentionedUsers } from "@/services/mentions"
+import { resolveActor, resolveMentionedUsers } from "@/services/mentions"
 import { eventKey, joinedKey, reactionKey } from "@/services/outbox/keys"
 import type { Notice, NoticeMentions, OutboxJob } from "@/services/outbox/types"
 import { logger } from "@/utils/logger"
@@ -39,14 +39,6 @@ export async function processDelivery(
       actorCache.set(key, resolveActor(provider, event.ref.host, event.actor.providerUserId, event.actor.username))
     }
     return actorCache.get(key)!
-  }
-
-  // A linked author is cc'd on someone else's review or comment; never on their own.
-  const authorMentionFor = async (event: PrEvent): Promise<{ author?: string }> => {
-    if (event.type !== "reviewed" && event.type !== "commented") return {}
-    if (!event.authorId || event.authorId === event.actor.providerUserId) return {}
-    const author = await resolveLinkedSlackMention(provider, event.ref.host, event.authorId)
-    return author ? { author } : {}
   }
 
   // Linked people the body @-mentions are tagged in it, as the host would notify them.
@@ -91,13 +83,9 @@ export async function processDelivery(
     const actor = await actorFor(event)
     const { mention, sender } = actor
     const inBody = await bodyMentionsFor(event)
-    const author = await authorMentionFor(event)
-    // An author the body already tags needs no cc as well.
-    const ccAuthor = author.author && ![...inBody.values()].includes(author.author) ? author : {}
     const mentions: NoticeMentions = {
       actor: mention,
       ...(sender && { sender }),
-      ...ccAuthor,
       ...(inBody.size && { inBody: [...inBody] }),
     }
     const extraDelay = event.type === "closed" || event.type === "reopened" ? CLOSE_DELAY_MS : 0

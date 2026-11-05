@@ -211,22 +211,6 @@ describe("parseGithubWebhook — reviews", () => {
   })
 })
 
-describe("parseGithubWebhook — the PR author", () => {
-  it("carries the PR author's id on a review", () => {
-    const payload = { ...review("approved"), pull_request: { html_url: PR_URL, number: 7, user: user("alice", 2) } }
-    expect(events("pull_request_review", payload)[0]).toEqual(expect.objectContaining({ authorId: "2" }))
-  })
-
-  it("carries it on a conversation comment, from the PR's issue", () => {
-    const payload = { ...comment(), issue: { html_url: PR_URL, number: 7, pull_request: {}, user: user("alice", 2) } }
-    expect(events("issue_comment", payload)[0]).toEqual(expect.objectContaining({ authorId: "2" }))
-  })
-
-  it("leaves it off when the payload has no author", () => {
-    expect(events("pull_request_review", review("approved"))[0]).not.toHaveProperty("authorId")
-  })
-})
-
 describe("parseGithubWebhook — comments", () => {
   const onPr = { issue: { html_url: PR_URL, number: 7, pull_request: {} } }
 

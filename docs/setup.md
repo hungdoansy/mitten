@@ -263,7 +263,7 @@ commented out unless you use self-managed GitLab; then set it to its address, e.
 ## 6. Optional: account linking
 
 Linking lets each person connect their GitHub or GitLab account to Slack, so their comments and
-reviews post under their own Slack name and avatar, and they are cc'd on activity on their PRs.
+reviews post under their own Slack name and avatar.
 mitten works without it, and you can add it later. Skip to step 7 to leave it off.
 
 1. **`ENCRYPTION_KEY`**: make a new secret. It encrypts the tokens linking stores. In `.env`:

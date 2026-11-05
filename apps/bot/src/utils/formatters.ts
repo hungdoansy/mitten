@@ -17,15 +17,8 @@ export interface Mentions {
   actor: string
   /** A linked actor's Slack name and avatar: their comments, reviews, merges and closes post as them, unnamed. */
   sender?: SlackSender
-  /** The PR author, only when they linked their account and someone else acted. */
-  author?: string
   /** The linked people the body @-mentions, tagged in place of their host username. */
   inBody?: MentionTags
-}
-
-/** ` · cc <@U…>`, so a linked author hears about a review or comment on their PR. */
-function cc(mentions: Mentions): string {
-  return mentions.author ? ` · cc ${mentions.author}` : ""
 }
 
 /** `acme/api#12` on GitHub, `group/sub/project!12` on GitLab — each host's own shorthand. */
@@ -159,7 +152,7 @@ export interface FormatOptions {
 
 /**
  * A header line above a colored attachment that holds the user's own text. The header is a
- * top-level block; with none (a linked commenter posting as themselves, nobody to cc) the top-level
+ * top-level block; with none (a linked commenter posting as themselves) the top-level
  * text stays empty, since Slack prints it above the attachment, and the summary rides in `fallback`.
  */
 function headedPost(
@@ -183,12 +176,8 @@ export function formatCommented(
 ): FormattedMessage {
   const label = options.sharedThread ? `View ${escapeMrkdwn(refLabel(event.ref))}` : "View"
   const body = bodyText(event.body, mentions.inBody)
-  // A linked commenter is the post's sender, so only a cc is left to say.
-  const header = mentions.sender
-    ? mentions.author
-      ? `cc ${mentions.author}`
-      : null
-    : `:speech_balloon: ${mentions.actor}${cc(mentions)}`
+  // A linked commenter is the post's sender, so no header is left to say who.
+  const header = mentions.sender ? null : `:speech_balloon: ${mentions.actor}`
   // The attachment's blocks keep the View link in a context line. Slack rejects a section with
   // empty text, so no body, no section.
   const attachment = {
@@ -216,7 +205,7 @@ export function formatReviewed(event: Extract<PrEvent, { type: "reviewed" }>, me
     ? verdict.done.charAt(0).toUpperCase() + verdict.done.slice(1)
     : `${mentions.actor} ${verdict.done}`
   return headedPost(
-    `${verdict.emoji} ${said}${cc(mentions)}`,
+    `${verdict.emoji} ${said}`,
     `${event.actor.username} ${verdict.verb} ${refLabel(event.ref)}`,
     // Gray like a comment's: the header's emoji carries the verdict.
     body ? { color: COLORS.COMMENTED, text: body, mrkdwn_in: ["text" as const] } : null,

@@ -115,7 +115,7 @@ Commands work as `/mitten <command>` or `@mitten <command>`, and reply only to y
 | `help` | Lists the commands |
 | `status` | Whether mitten is in this channel, PRs tracked here, providers on, your account links |
 | `untrack` | As `@mitten untrack` inside a tracked thread: stops tracking its PRs |
-| `link github` / `link gitlab` | Links your account: your comments, reviews, merges and closes post under your Slack name and avatar, and you are cc'd on reviews and comments on your PRs. A 404 on the GitHub link: [FAQ](docs/faq.md) |
+| `link github` / `link gitlab` | Links your account: your comments, reviews, merges and closes post under your Slack name and avatar. A 404 on the GitHub link: [FAQ](docs/faq.md) |
 | `unlink github` / `unlink gitlab` | Unlinks it |
 
 ## Documentation

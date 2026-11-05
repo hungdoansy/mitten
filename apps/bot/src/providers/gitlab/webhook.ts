@@ -87,7 +87,7 @@ function mergeRequestEvents(payload: any, ref: PrRef, actor: Actor): PrEvent[] {
       // "Reset approvals on push" fires these with `system: true` on every push; that is the
       // push's side effect, not someone withdrawing a review.
       if (attrs.system === true) return []
-      return [{ type: "reviewed", ref, actor, state: REVIEW_ACTIONS[attrs.action]!, ...authorIdOf(attrs.author_id) }]
+      return [{ type: "reviewed", ref, actor, state: REVIEW_ACTIONS[attrs.action]! }]
     default:
       // open, approved, unapproved (the MR-level status changes) and everything else.
       return []
@@ -109,15 +109,8 @@ function noteEvents(payload: any, ref: PrRef, actor: Actor): PrEvent[] {
       ...(mentioned.length ? { mentioned } : {}),
       url: typeof attrs.url === "string" ? attrs.url : ref.url,
       ...(typeof path === "string" && path ? { path } : {}),
-      // The note's own author_id is the commenter; the MR's author is on merge_request.
-      ...authorIdOf(payload.merge_request?.author_id),
     },
   ]
-}
-
-/** An MR hook carries its author as a bare numeric id. */
-function authorIdOf(id: unknown): { authorId: string } | Record<string, never> {
-  return typeof id === "number" ? { authorId: String(id) } : {}
 }
 
 /** The MR a payload is about, or undefined when it is about anything else. */

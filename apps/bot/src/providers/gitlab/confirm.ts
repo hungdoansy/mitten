@@ -11,7 +11,7 @@ import { logger } from "@/utils/logger"
  * tracked MR is posted, its facts are read back from the API with mitten's own token, and every
  * link and person in it comes from GitLab's answer, not the payload:
  *
- * - every event: the MR's link is its `web_url`, its author (for the cc) is the MR's author;
+ * - every event: the MR's link is its `web_url`;
  * - a comment: author, body, file path and link come from the note itself; no such note on that
  *   MR, no post;
  * - a merge, close or reopen: GitLab's state history must hold one, by whom it names (the MR has
@@ -55,7 +55,6 @@ export async function confirmGitlabEvent(cfg: GitlabApiConfig, event: PrEvent): 
   if (typeof mr.web_url !== "string") return refuted("merge request has no web_url")
   const mrUrl: string = mr.web_url
   const ref = { ...event.ref, url: mrUrl }
-  const authorId = typeof mr.author?.id === "number" ? { authorId: String(mr.author.id) } : {}
 
   switch (event.type) {
     case "commented": {
@@ -69,7 +68,7 @@ export async function confirmGitlabEvent(cfg: GitlabApiConfig, event: PrEvent): 
       const body = typeof note.body === "string" ? note.body : ""
       const mentioned = gitlabMentions(body)
       const path = note.type === "DiffNote" ? note.position?.new_path : undefined
-      const { mentioned: _m, path: _p, authorId: _a, ...rest } = event
+      const { mentioned: _m, path: _p, ...rest } = event
       return {
         ...rest,
         ref,
@@ -78,7 +77,6 @@ export async function confirmGitlabEvent(cfg: GitlabApiConfig, event: PrEvent): 
         url: `${mrUrl}#note_${noteId}`,
         ...(typeof path === "string" && path ? { path } : {}),
         ...(mentioned.length ? { mentioned } : {}),
-        ...authorId,
       }
     }
     case "merged":
@@ -109,7 +107,7 @@ export async function confirmGitlabEvent(cfg: GitlabApiConfig, event: PrEvent): 
       const approvers: any[] = Array.isArray(approvals?.approved_by) ? approvals.approved_by : []
       const approver = approvers.find((a) => String(a?.user?.id ?? "") === event.actor.providerUserId)
       if (event.state === "approved" && approver) {
-        return { ...event, ref, actor: actorOf(approver.user) ?? event.actor, ...authorId }
+        return { ...event, ref, actor: actorOf(approver.user) ?? event.actor }
       }
       // Not approving now proves no revoke, and approving now does not disprove an earlier one:
       // only the system note says who did what.
@@ -124,7 +122,7 @@ export async function confirmGitlabEvent(cfg: GitlabApiConfig, event: PrEvent): 
           verb.test(n.body)
       )
       if (!recorded) return refuted(`no ${event.state} by the actor`)
-      return { ...event, ref, actor: actorOf(recorded.author) ?? event.actor, ...authorId }
+      return { ...event, ref, actor: actorOf(recorded.author) ?? event.actor }
     }
   }
 }

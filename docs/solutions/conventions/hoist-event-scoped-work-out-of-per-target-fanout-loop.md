@@ -26,9 +26,8 @@ queues notices for every Slack thread that tracks the PR. For each event it loop
 `cacheService.getTrackedPRs(event.ref)`, one pass per tracking.
 
 Much of what a notice needs does not depend on the tracking at all: who the actor is in Slack
-(`resolveActor`), the linked author to cc (`resolveLinkedSlackMention`), the people the body
-@-mentions (`resolveMentionedUsers`), the `NoticeMentions` built from them, and the close/reopen
-delay. Each lookup is a Postgres query on `accountLink`, and a linked actor adds a Slack
+(`resolveActor`), the people the body @-mentions (`resolveMentionedUsers`), the `NoticeMentions`
+built from them, and the close/reopen delay. Each lookup is a Postgres query on `accountLink`, and a linked actor adds a Slack
 `users.info` call for the name and avatar. Put inside the loop, a PR tracked in five channels pays
 for five identical rounds of them, and nothing fails to tell you so.
 

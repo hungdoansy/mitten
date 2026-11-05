@@ -32,10 +32,9 @@ describe("confirmGitlabEvent", () => {
     mentioned: ["carl"],
     url: "https://evil.example/x#note_42",
     path: "forged.ts",
-    authorId: "1",
   }
 
-  it("builds a comment from the note and the MR alone: author, body, path, link, cc", async () => {
+  it("builds a comment from the note and the MR alone: author, body, path, link", async () => {
     serve({
       "": mr(),
       "/notes/42": reply(200, {
@@ -53,7 +52,6 @@ describe("confirmGitlabEvent", () => {
       body: "real text",
       url: `${MR_URL}#note_42`,
       path: "src/a.ts",
-      authorId: "9",
     })
   })
 
@@ -120,7 +118,6 @@ describe("confirmGitlabEvent", () => {
       ref,
       actor: bea,
       state: "approved",
-      authorId: "9",
     })
     await expect(confirmGitlabEvent(cfg, review(mallory, "approved"))).resolves.toBeNull()
     await expect(confirmGitlabEvent(cfg, review(bea, "unapproved"))).resolves.toBeNull()

@@ -110,12 +110,6 @@ export function getGitHubEventId(payload: any): string {
 /** GitHub event types the adapter turns into PrEvents; every other type parses to none. */
 const HANDLED_EVENTS = new Set(["pull_request", "pull_request_review", "pull_request_review_comment", "issue_comment"])
 
-/** The PR author's id, when the payload carries one (`issue.user` for a PR's issue_comment). */
-function authorIdOf(user: any): { authorId: string } | Record<string, never> {
-  const id = user?.id
-  return typeof id === "number" || (typeof id === "string" && id) ? { authorId: String(id) } : {}
-}
-
 function actorOf(user: any): Actor | undefined {
   const username = typeof user?.login === "string" ? user.login : ""
   if (!username) return undefined
@@ -161,7 +155,6 @@ function eventsOf(eventType: string, payload: any, ref: PrRef): PrEvent[] {
         ...mentionsIn(body),
         url: payload.comment?.html_url ?? ref.url,
         ...(path ? { path } : {}),
-        ...authorIdOf(pr?.user ?? payload.issue?.user),
       })
     }
     case "pull_request_review": {
@@ -183,7 +176,6 @@ function eventsOf(eventType: string, payload: any, ref: PrRef): PrEvent[] {
         ...(typeof body === "string" && body ? { body } : {}),
         ...mentionsIn(body),
         ...(payload.review?.html_url ? { url: payload.review.html_url } : {}),
-        ...authorIdOf(pr?.user),
       })
     }
     case "pull_request": {

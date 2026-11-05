@@ -11,7 +11,6 @@ import type { SlackSender } from "@/services/mentions"
 export interface NoticeMentions {
   actor: string
   sender?: SlackSender
-  author?: string
   inBody?: [string, string][]
 }
 

@@ -65,7 +65,6 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] Link a GitHub account another Slack user had linked → linked to you; gone from them.
 - [ ] After linking, your comment or review → posts under your Slack name and avatar.
 - [ ] After linking, your push → shows your Slack `@mention`.
-- [ ] Someone else reviews or comments on your PR → post adds `cc @you`.
 - [ ] `/mitten unlink github` → disconnected; your posts go back to plain `@username`.
 - [ ] App Home tab → commands and a link/unlink button per provider.
 
@@ -79,7 +78,6 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] Mention of an unlinked user → stays plain `@username`.
 - [ ] Different case, `@HungDoanSy` → still tagged.
 - [ ] Longer name that starts with yours, `@<username>x` → not tagged.
-- [ ] Someone else's comment on your PR that tags you → tagged once, no extra `cc @you`.
 
 ## Stop tracking
 
