@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next"
-import { Archivo, Hanken_Grotesk, Martian_Mono } from "next/font/google"
+import { Archivo, Hanken_Grotesk, Lato, Martian_Mono } from "next/font/google"
 import "./globals.css"
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" })
 const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken" })
 const martian = Martian_Mono({ subsets: ["latin"], axes: ["wdth"], variable: "--font-martian" })
+// Slack's typeface, for the demo thread only.
+const lato = Lato({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-lato" })
 
 export const metadata: Metadata = {
   title: "mitten · code review, threaded",
@@ -31,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${archivo.variable} ${hanken.variable} ${martian.variable}`}
+      className={`${archivo.variable} ${hanken.variable} ${martian.variable} ${lato.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

@@ -21,6 +21,15 @@
   --cream: #f3e8d6;
   --bar-gray: #9ca3af;
   --bar-blue: #3b82f6;
+  --sl-bg: #1a1d21;
+  --sl-text: #d1d2d3;
+  --sl-strong: #f8f8f8;
+  --sl-muted: #ababad;
+  --sl-line: #35373b;
+  --sl-link: #1d9bd1;
+  --sl-mention: rgb(29 155 209 / 0.14);
+  --sl-code: #222529;
+  --sl-pill: #2c2f33;
 }
 
 [data-theme="light"] {
@@ -39,6 +48,15 @@
   --cream: #8c6a3c;
   --bar-gray: #9ca3af;
   --bar-blue: #3b82f6;
+  --sl-bg: #ffffff;
+  --sl-text: #1d1c1d;
+  --sl-strong: #1d1c1d;
+  --sl-muted: #616061;
+  --sl-line: #dddddd;
+  --sl-link: #1264a3;
+  --sl-mention: #e8f5fa;
+  --sl-code: #f8f8f8;
+  --sl-pill: #f1f2f3;
 }
 
 @theme inline {
@@ -54,6 +72,15 @@
   --color-red-ink: var(--red-ink);
   --color-red-soft: var(--red-soft);
   --color-cream: var(--cream);
+  --color-sl-bg: var(--sl-bg);
+  --color-sl-text: var(--sl-text);
+  --color-sl-strong: var(--sl-strong);
+  --color-sl-muted: var(--sl-muted);
+  --color-sl-line: var(--sl-line);
+  --color-sl-link: var(--sl-link);
+  --color-sl-mention: var(--sl-mention);
+  --color-sl-code: var(--sl-code);
+  --color-sl-pill: var(--sl-pill);
   --font-display: var(--font-archivo);
   --font-sans: var(--font-hanken);
   --font-mono: var(--font-martian);
@@ -133,6 +160,11 @@ body {
   --step: 0.9s;
   --start: 0.7s;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font-family: var(--font-lato), system-ui, sans-serif;
+}
+
+.demo pre {
+  font-family: Monaco, Menlo, Consolas, monospace;
 }
 
 /* The red running stitch that sews each reply into the thread. */
@@ -147,11 +179,6 @@ body {
 .reply {
   animation: reply-in 0.55s var(--ease) both;
   animation-delay: calc(var(--start) + var(--i) * var(--step));
-}
-
-.via {
-  animation: via-in 0.4s var(--ease) both;
-  animation-delay: calc(var(--start) + var(--i) * var(--step) - 0.15s);
 }
 
 .badge-in {
@@ -172,17 +199,6 @@ body {
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes via-in {
-  from {
-    opacity: 0;
-    transform: translateX(-6px);
   }
   to {
     opacity: 1;
@@ -212,7 +228,6 @@ body {
   }
   .stitch,
   .reply,
-  .via,
   .badge-in {
     animation: none;
   }
