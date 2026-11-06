@@ -233,7 +233,7 @@ export function ThreadDemo() {
             <div className="min-w-0 flex-1">
               <Name who={BEN} time="10:02 AM" />
               <p>
-                review <span className="text-sl-link">https://github.com/acme/api/pull/482</span>
+                please review <span className="text-sl-link">https://github.com/acme/api/pull/482</span>
               </p>
               <div className="mt-1.5 flex gap-1">
                 <span className="inline-flex items-center gap-1 rounded-full border border-transparent bg-sl-pill px-2 py-0.5 text-[12px] text-sl-muted">
