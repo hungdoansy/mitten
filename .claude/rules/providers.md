@@ -2,13 +2,17 @@
 paths:
   - "apps/bot/src/providers/**"
   - "apps/bot/src/config/providers.ts"
+  - "packages/wire/src/providers.ts"
 ---
 
 # Providers
 
 The core talks to git hosts only through `ProviderAdapter` (`apps/bot/src/providers/types.ts`).
 GitHub and GitLab each implement it under `providers/github/` and `providers/gitlab/`; the core
-reaches them through `providers/registry.ts`.
+reaches them through `providers/registry.ts`. What every surface needs to say about a provider (its
+kind, database value, name, noun and shorthand) is one row of `PROVIDERS` in
+`packages/wire/src/providers.ts`. Read that table; never write `kind === "gitlab" ? … : …`, which
+sends a third provider down the wrong branch with no error.
 
 ## The boundary
 
@@ -49,13 +53,22 @@ when the docs have no example for a case, edit a copy of the nearest one and say
 
 ## Add a provider
 
-1. Add the kind to `ProviderKind`, the `Provider` enum in `packages/db/prisma/schema.prisma`
-   (then add a migration with `db:migrate:dev` and run `db:generate`), and `providerColumn` /
-   `providerKind` / `providerName` / `parseProvider` in `providers/types.ts`.
-2. Add its env group to `resolveProviders`, with tests for the partial-group cases.
-3. Write `providers/{kind}/`: `urls.ts`, `webhook.ts`, `api.ts`, `oauth.ts` and `adapter.ts`,
-   with fixtures copied from the provider's docs.
-4. Register the adapter factory in `providers/registry.ts` and mount
-   `POST /webhooks/{kind}` in `http/routes/index.ts`.
+1. Add its row to `PROVIDERS` in `packages/wire/src/providers.ts` and its value to the `Provider`
+   enum in `packages/db/prisma/schema.prisma` (then add a migration with `db:migrate:dev`), and run
+   `pnpm build:packages`. Names, labels, the console and MCP filters and `POST /webhooks/{kind}`
+   all follow that row.
+2. Add its card to `PROVIDER_SETUP` in `apps/console/src/app/(admin)/setup/page.tsx`; the typecheck
+   fails until it is there.
+3. Add its env group to `resolveProviders`, with tests for the partial-group cases.
+4. Write `providers/{kind}/`: `urls.ts`, `webhook.ts`, `api.ts`, `oauth.ts` and `adapter.ts`,
+   with fixtures copied from the provider's docs, and register the adapter factory in
+   `providers/registry.ts`.
 5. Add its row to `providers/__tests__/contract.test.ts` and get it green.
-6. Teach `findUnconfiguredPrHosts` (`utils/unconfigured-hosts.ts`) its PR URL shape.
+6. Teach its PR URL shape to `findUnconfiguredPrHosts` (`utils/unconfigured-hosts.ts`) and to
+   `PR_URL` in `packages/wire/src/search.ts`; a new `refSeparator` also goes in `PR_REF` and
+   `PR_NUMBER` there.
+7. Add its token and webhook checks to `apps/bot/scripts/diagnose.ts`, which names providers by
+   hand: it imports nothing from `@mitten/wire` at run time, so it works before `packages/*` are built.
+8. Write its setup guide (`docs/{kind}-setup.md`), add its variables to `.env.example`, change both
+   copies of the setup guide (see [docs with two copies](docs.md)), and add its rows to
+   `docs/regression-checklist.md`.

@@ -7,7 +7,7 @@ import { EmptyState, InlineError } from "@/components/states"
 import { Badge, Card, PageHeader, Table, Td, linkClass } from "@/components/ui"
 import { requireAdminPage } from "@/lib/auth/guards"
 import { botGet } from "@/lib/bot-api"
-import { formatDateTime, plural, timeAgo } from "@/lib/format"
+import { formatDateTime, plural, providerLabel, timeAgo } from "@/lib/format"
 
 import { pauseBot, resumeBot, retryFailed, retryJob } from "../actions"
 
@@ -108,7 +108,7 @@ export default async function HealthPage() {
               const quiet = hook.acceptedAt === null || now - hook.acceptedAt > QUIET_WEBHOOK_MS
               return (
                 <tr key={hook.provider}>
-                  <Td className="font-medium">{hook.provider === "gitlab" ? "GitLab" : "GitHub"}</Td>
+                  <Td className="font-medium">{providerLabel(hook.provider)}</Td>
                   <Td className="text-muted">
                     {hook.acceptedAt ? (
                       <span title={formatDateTime(hook.acceptedAt)}>{timeAgo(hook.acceptedAt, now)}</span>

@@ -1,5 +1,7 @@
 import type { ActivityRow, SlackUserKind, TrackingSwitch } from "@mitten/wire"
 
+import { providerLabel } from "@/lib/format"
+
 /** Words for the Users pages, kept apart from the markup so they read the same on both. */
 
 export const KIND_LABELS: Record<SlackUserKind, string> = {
@@ -32,8 +34,6 @@ export function trackingSource(tracking: TrackingSwitch, kind: SlackUserKind, de
   return `Set by ${tracking.setByEmail ?? "an admin"}${when}. The default for ${DEFAULT_NAMES[kind]} is ${defaultForKind ? "on" : "off"}.`
 }
 
-const PROVIDER_NAMES: Record<string, string> = { github: "GitHub", gitlab: "GitLab" }
-
 /** One activity line, without its channel or PR (the page links those). */
 export function activityText(activity: ActivityRow): string {
   const detail = activity.detail ?? ""
@@ -47,9 +47,9 @@ export function activityText(activity: ActivityRow): string {
         ? "Was refused: mitten is off in the channel"
         : "Was refused: tracking is off for them"
     case "LINKED":
-      return `Linked their ${PROVIDER_NAMES[detail] ?? detail} account`
+      return `Linked their ${providerLabel(detail)} account`
     case "UNLINKED":
-      return `Unlinked their ${PROVIDER_NAMES[detail] ?? detail} account`
+      return `Unlinked their ${providerLabel(detail)} account`
     case "COMMAND":
       return `Ran /mitten ${detail}`
     case "SWITCH_CHANGED":

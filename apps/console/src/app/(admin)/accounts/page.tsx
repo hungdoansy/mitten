@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { type AccountList, DEFAULT_PAGE_SIZE, parseProviderFilter, parseQuery } from "@mitten/wire"
+import { type AccountList, DEFAULT_PAGE_SIZE, PROVIDERS, parseProviderFilter, parseQuery } from "@mitten/wire"
 
 import { ActionButton } from "@/components/action-button"
 import { BotError } from "@/components/bot-error"
@@ -20,15 +20,13 @@ import {
 } from "@/components/ui"
 import { requireAdminPage } from "@/lib/auth/guards"
 import { botGet } from "@/lib/bot-api"
-import { formatDateTime, gitProfileUrl, plural, timeAgo } from "@/lib/format"
+import { formatDateTime, gitProfileUrl, plural, providerLabel, timeAgo } from "@/lib/format"
 
 import { unlinkAccount } from "../actions"
 
 export const metadata = { title: "Linked accounts" }
 
 export const dynamic = "force-dynamic"
-
-const PROVIDERS = { GITHUB: "GitHub", GITLAB: "GitLab" } as const
 
 /**
  * Who linked which git account. Linking is what puts a person's Slack name and avatar on their
@@ -85,8 +83,11 @@ export default async function AccountsPage({
           <span className="text-xs font-medium text-muted">Provider</span>
           <select name="provider" defaultValue={provider ?? ""} className={inputClass}>
             <option value="">Any</option>
-            <option value="GITHUB">GitHub</option>
-            <option value="GITLAB">GitLab</option>
+            {Object.values(PROVIDERS).map(({ column, name }) => (
+              <option key={column} value={column}>
+                {name}
+              </option>
+            ))}
           </select>
         </label>
         {size !== DEFAULT_PAGE_SIZE && <input type="hidden" name="size" value={size} />}
@@ -141,7 +142,7 @@ export default async function AccountsPage({
                   </Td>
                   <Td>
                     <span className="flex items-center gap-2">
-                      <Badge tone="neutral">{PROVIDERS[link.provider]}</Badge>
+                      <Badge tone="neutral">{providerLabel(link.provider)}</Badge>
                       <ExternalLink href={gitProfileUrl(link.host, link.username)}>
                         <span className="font-mono text-xs">{link.username}</span>
                       </ExternalLink>
@@ -159,7 +160,7 @@ export default async function AccountsPage({
                       label="Unlink"
                       icon="unlink"
                       variant="danger"
-                      confirm={`Unlink ${link.username} (${PROVIDERS[link.provider]}) from ${person?.name ?? link.slackUserId}? Their token is revoked at the host, and their posts go back to showing their git username until they link again.`}
+                      confirm={`Unlink ${link.username} (${providerLabel(link.provider)}) from ${person?.name ?? link.slackUserId}? Their token is revoked at the host, and their posts go back to showing their git username until they link again.`}
                     />
                   </Td>
                 </tr>

@@ -3,7 +3,17 @@
  * `src/providers/` speaks these types; only the adapters know GitHub's or GitLab's shapes.
  */
 
-export type ProviderKind = "github" | "gitlab"
+import { type Provider, type ProviderKind, providerKind } from "@mitten/wire"
+
+export {
+  PROVIDERS,
+  PROVIDER_KINDS,
+  type ProviderKind,
+  parseProvider,
+  providerColumn,
+  providerKind,
+  providerName,
+} from "@mitten/wire"
 
 /** Identity of one PR/MR. repoPath is lowercase; GitLab paths may nest (group/sub/project). */
 export interface PrRef {
@@ -109,15 +119,7 @@ export interface ProviderAdapter {
 }
 
 /** The Prisma `Provider` enum value for a kind. */
-export type ProviderColumn = "GITHUB" | "GITLAB"
-
-export function providerColumn(kind: ProviderKind): ProviderColumn {
-  return kind === "github" ? "GITHUB" : "GITLAB"
-}
-
-export function providerKind(column: ProviderColumn): ProviderKind {
-  return column === "GITHUB" ? "github" : "gitlab"
-}
+export type ProviderColumn = Provider
 
 /** One PR's identity as a string; two spellings of one PR share it. */
 export function refKey(ref: Pick<PrRef, "kind" | "host" | "repoPath" | "number">): string {
@@ -133,15 +135,4 @@ export function refFromColumns(row: {
   url: string
 }): PrRef {
   return { kind: providerKind(row.provider), host: row.host, repoPath: row.repoPath, number: row.number, url: row.url }
-}
-
-/** "GitHub", "GitLab" — how a provider is named to people. */
-export function providerName(kind: ProviderKind): string {
-  return kind === "github" ? "GitHub" : "GitLab"
-}
-
-/** Parse a provider named by a person (`link GitLab`), or undefined for anything else. */
-export function parseProvider(text: string | undefined): ProviderKind | undefined {
-  const lowered = text?.toLowerCase()
-  return lowered === "github" || lowered === "gitlab" ? lowered : undefined
 }

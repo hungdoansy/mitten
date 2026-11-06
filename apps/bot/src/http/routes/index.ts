@@ -5,6 +5,7 @@ import { requireBodyUnder } from "@/http/body-limit"
 import { handleHealthCheck } from "@/http/routes/health"
 import { handleLinkConfirm, handleOAuthCallback } from "@/http/routes/oauth"
 import { handleProviderWebhook } from "@/http/routes/webhooks"
+import { PROVIDER_KINDS } from "@/providers/types"
 import { slackService } from "@/services/slack"
 import { logger } from "@/utils/logger"
 
@@ -41,8 +42,9 @@ export function registerRoutes(app: express.Application): void {
   // no push or release events, the payloads that approach GitHub's 25 MB cap, so 5 MB covers the
   // rest while bounding what an unsigned request can make the bot buffer.
   const rawJson = express.raw({ type: "application/json", limit: "5mb" })
-  app.post("/webhooks/github", rawJson, handleProviderWebhook("github"))
-  app.post("/webhooks/gitlab", rawJson, handleProviderWebhook("gitlab"))
+  for (const kind of PROVIDER_KINDS) {
+    app.post(`/webhooks/${kind}`, rawJson, handleProviderWebhook(kind))
+  }
 
   app.get("/health", handleHealthCheck)
 

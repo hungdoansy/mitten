@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/states"
 import { Badge, Card, ExternalLink, PageHeader, Pager, linkClass } from "@/components/ui"
 import { requireAdminPage } from "@/lib/auth/guards"
 import { botGet } from "@/lib/bot-api"
-import { formatDateTime, gitProfileUrl, plural, timeAgo } from "@/lib/format"
+import { formatDateTime, gitProfileUrl, plural, providerLabel, timeAgo } from "@/lib/format"
 
 import { setUserTracking } from "../../actions"
 import { KIND_LABELS, activityText, trackingLabel, trackingSource } from "../labels"
@@ -20,8 +20,6 @@ import { KIND_LABELS, activityText, trackingLabel, trackingSource } from "../lab
 export const metadata = { title: "User" }
 
 export const dynamic = "force-dynamic"
-
-const PROVIDERS = { GITHUB: "GitHub", GITLAB: "GitLab" } as const
 
 /** One person: their kind, their tracking switch, their linked accounts and 90 days of activity. */
 export default async function UserPage({
@@ -139,7 +137,7 @@ export default async function UserPage({
                   ? "None"
                   : user.accounts.map((account) => (
                       <span key={account.provider} className="mr-3 inline-flex items-center gap-1">
-                        <span className="text-faint">{PROVIDERS[account.provider]}</span>
+                        <span className="text-faint">{providerLabel(account.provider)}</span>
                         <ExternalLink href={gitProfileUrl(account.host, account.username)}>
                           <span className="font-mono text-xs">{account.username}</span>
                         </ExternalLink>

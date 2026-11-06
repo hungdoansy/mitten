@@ -20,6 +20,7 @@ import dotenv from "dotenv"
 
 import { readEnv } from "@/config/env"
 import { resolveProviders } from "@/config/providers"
+import type { ProviderKind } from "@/providers/types"
 
 type Verdict = "pass" | "warn" | "fail" | "skip"
 interface Check {
@@ -167,7 +168,7 @@ async function checkHealth(name: string, url: string): Promise<boolean> {
  * Sent as text/plain, so the route rejects it as unsigned before the signature check: a probe
  * never records a "rejected" webhook on the console's health page. 401 means the route is on.
  */
-async function checkWebhookRoute(baseUrl: string, kind: "github" | "gitlab", label: string): Promise<void> {
+async function checkWebhookRoute(baseUrl: string, kind: ProviderKind, label: string): Promise<void> {
   const url = `${baseUrl}/webhooks/${kind}`
   try {
     const res = await request(url, {

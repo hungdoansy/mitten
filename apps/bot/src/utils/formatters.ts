@@ -1,5 +1,5 @@
 import { ATTACHMENT_COLOR, MAX_BODY_SCAN_LENGTH, MAX_TRUNCATION_LENGTH } from "@/constants"
-import type { PrEvent, PrRef, ProviderKind } from "@/providers/types"
+import { PROVIDERS, type PrEvent, type PrRef, type ProviderKind } from "@/providers/types"
 import type { SlackSender } from "@/services/mentions"
 import { type MentionTags, proseLineToMrkdwn, stripHtmlComments, tableLength, tableToMrkdwn } from "@/utils/markdown"
 import { escapeMrkdwn } from "@/utils/slack"
@@ -23,12 +23,12 @@ export interface Mentions {
 
 /** `acme/api#12` on GitHub, `group/sub/project!12` on GitLab — each host's own shorthand. */
 export function refLabel(ref: PrRef): string {
-  return `${ref.repoPath}${ref.kind === "gitlab" ? "!" : "#"}${ref.number}`
+  return `${ref.repoPath}${PROVIDERS[ref.kind].refSeparator}${ref.number}`
 }
 
 /** What each host calls the thing being reviewed. */
-export function noun(kind: ProviderKind): "PR" | "MR" {
-  return kind === "gitlab" ? "MR" : "PR"
+export function noun(kind: ProviderKind): string {
+  return PROVIDERS[kind].noun
 }
 
 /**

@@ -1,6 +1,6 @@
 import { headers } from "next/headers"
 
-import type { ScopeReport, Setup } from "@mitten/wire"
+import { PROVIDER_KINDS, type ProviderKind, type ScopeReport, type Setup, providerName } from "@mitten/wire"
 
 import { CopyField } from "@/components/copy-button"
 import { Icon } from "@/components/icons"
@@ -11,26 +11,28 @@ import { requireAdminPage } from "@/lib/auth/guards"
 import { originFromHeaders } from "@/lib/auth/origin"
 import { botGet } from "@/lib/bot-api"
 import { config } from "@/lib/config"
-import { formatDateTime, plural, timeAgo, versionLabel } from "@/lib/format"
+import { formatDateTime, plural, providerLabel, timeAgo, versionLabel } from "@/lib/format"
 
 export const metadata = { title: "Setup" }
 
 export const dynamic = "force-dynamic"
 
-const PROVIDER_NAMES: Record<string, string> = { github: "GitHub", gitlab: "GitLab" }
-
 /**
  * Every provider mitten supports, with the env group that turns it on and its setup guide, so a
  * provider this deployment does not run still gets a card saying how to add it.
  */
-const PROVIDERS = [
-  {
-    kind: "github",
+const PROVIDER_SETUP: Record<ProviderKind, { env: readonly string[]; guide: string; webhookHint: string }> = {
+  github: {
     env: ["GITHUB_APP_ID", "GITHUB_PRIVATE_KEY", "GITHUB_WEBHOOK_SECRET"],
     guide: "docs/github-app-setup.md",
+    webhookHint: "The GitHub App's webhook URL.",
   },
-  { kind: "gitlab", env: ["GITLAB_TOKEN", "GITLAB_WEBHOOK_SECRET"], guide: "docs/gitlab-setup.md" },
-] as const
+  gitlab: {
+    env: ["GITLAB_TOKEN", "GITLAB_WEBHOOK_SECRET"],
+    guide: "docs/gitlab-setup.md",
+    webhookHint: "The GitLab group webhook's URL.",
+  },
+}
 
 /**
  * Everything a host or the Slack app must be configured with, read from what the bot reports
@@ -73,7 +75,7 @@ export default async function SetupPage() {
       const failing = seen?.rejectedAt != null && (seen.acceptedAt ?? 0) < seen.rejectedAt
       return {
         done: Boolean(seen?.acceptedAt) && !failing,
-        title: `${PROVIDER_NAMES[provider.kind] ?? provider.kind} webhooks arrive`,
+        title: `${providerLabel(provider.kind)} webhooks arrive`,
         detail: failing
           ? "The last delivery failed its signature check: the secret on the host does not match."
           : seen?.acceptedAt
@@ -132,13 +134,14 @@ export default async function SetupPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {status ? (
-          PROVIDERS.map((known) => {
-            const provider = status.providers.find((p) => p.kind === known.kind)
-            const name = PROVIDER_NAMES[known.kind]
+          PROVIDER_KINDS.map((kind) => {
+            const known = PROVIDER_SETUP[kind]
+            const provider = status.providers.find((p) => p.kind === kind)
+            const name = providerName(kind)
             if (!provider) {
               return (
                 <Card
-                  key={known.kind}
+                  key={kind}
                   title={name}
                   description="Not running on this deployment"
                   actions={<Badge tone="neutral">Not enabled</Badge>}
@@ -159,24 +162,16 @@ export default async function SetupPage() {
                       </dd>
                     </div>
                     <UrlField label="Webhook URL" hint={`Add it on ${name} once the bot runs ${name}.`}>
-                      {`${status.baseUrl}/webhooks/${known.kind}`}
+                      {`${status.baseUrl}/webhooks/${kind}`}
                     </UrlField>
                   </dl>
                 </Card>
               )
             }
             return (
-              <Card
-                key={known.kind}
-                title={name}
-                description={provider.host}
-                actions={<Badge tone="ok">Enabled</Badge>}
-              >
+              <Card key={kind} title={name} description={provider.host} actions={<Badge tone="ok">Enabled</Badge>}>
                 <dl className="grid gap-4 text-sm">
-                  <UrlField
-                    label="Webhook URL"
-                    hint={known.kind === "github" ? "The GitHub App's webhook URL." : "The GitLab group webhook's URL."}
-                  >
+                  <UrlField label="Webhook URL" hint={known.webhookHint}>
                     {provider.webhookUrl}
                   </UrlField>
                   {provider.oauthCallbackUrl ? (

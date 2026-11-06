@@ -1,4 +1,5 @@
 import { BULL_PREFIX, CHANNEL_QUEUE_PREFIX, STATIC_QUEUES } from "@/constants/admin"
+import { parseProvider, providerName } from "@/providers/types"
 import { redisService } from "@/services/redis"
 
 /**
@@ -78,8 +79,6 @@ export async function queueCounts(): Promise<QueueCounts[]> {
     .filter((q) => !q.channelId || q.waiting + q.active + q.delayed + q.failed > 0)
 }
 
-const PROVIDER_NAMES: Record<string, string> = { github: "GitHub", gitlab: "GitLab" }
-
 type JobData = { data?: Record<string, unknown> } & Record<string, unknown>
 
 /** One line for an outbox notice, in the admin's terms. */
@@ -117,8 +116,9 @@ export function summarizeJob(
         prUrl: str((data.delivery as Record<string, unknown> | undefined)?.prUrl),
       }
     case "process_webhook": {
-      const host = PROVIDER_NAMES[str(inner.provider) ?? ""]
-      return { summary: host ? `Process a ${host} webhook` : "Process a webhook", channelId: null, prUrl: null }
+      const kind = parseProvider(str(inner.provider) ?? "")
+      const summary = kind ? `Process a ${providerName(kind)} webhook` : "Process a webhook"
+      return { summary, channelId: null, prUrl: null }
     }
     default:
       return { summary: name, channelId: null, prUrl: null }

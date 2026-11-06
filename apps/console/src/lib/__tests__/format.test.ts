@@ -1,4 +1,4 @@
-import { gitProfileUrl, prLabel, timeAgo, versionLabel } from "../format"
+import { gitProfileUrl, prLabel, providerLabel, timeAgo, versionLabel } from "../format"
 
 describe("timeAgo", () => {
   const now = Date.UTC(2026, 10, 1, 12)
@@ -24,6 +24,17 @@ describe("prLabel", () => {
   it("joins GitHub with # and GitLab with !", () => {
     expect(prLabel({ provider: "GITHUB", repoPath: "acme/api", number: 4 })).toBe("acme/api#4")
     expect(prLabel({ provider: "GITLAB", repoPath: "g/p", number: 4 })).toBe("g/p!4")
+  })
+})
+
+describe("providerLabel", () => {
+  it("names a provider however the bot writes it", () => {
+    expect(providerLabel("gitlab")).toBe("GitLab")
+    expect(providerLabel("GITHUB")).toBe("GitHub")
+  })
+
+  it("shows an unknown provider as it came, not as another host", () => {
+    expect(providerLabel("bitbucket")).toBe("bitbucket")
   })
 })
 

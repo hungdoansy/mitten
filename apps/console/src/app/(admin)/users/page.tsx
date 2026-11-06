@@ -26,15 +26,13 @@ import {
 } from "@/components/ui"
 import { requireAdminPage } from "@/lib/auth/guards"
 import { botGet } from "@/lib/bot-api"
-import { formatDateTime, gitProfileUrl, plural, timeAgo } from "@/lib/format"
+import { formatDateTime, gitProfileUrl, plural, providerLabel, timeAgo } from "@/lib/format"
 
 import { KIND_LABELS, trackingLabel } from "./labels"
 
 export const metadata = { title: "Users" }
 
 export const dynamic = "force-dynamic"
-
-const PROVIDERS = { GITHUB: "GitHub", GITLAB: "GitLab" } as const
 
 /**
  * Everyone who has used mitten or tried to, and whether they can track PRs. People refused most
@@ -193,7 +191,7 @@ export default async function UsersPage({
                   ) : (
                     row.accounts.map((account) => (
                       <span key={account.provider} className="mr-2 inline-flex items-center gap-1">
-                        <span className="text-faint">{PROVIDERS[account.provider]}</span>
+                        <span className="text-faint">{providerLabel(account.provider)}</span>
                         <ExternalLink href={gitProfileUrl(account.host, account.username)}>
                           <span className="font-mono">{account.username}</span>
                         </ExternalLink>

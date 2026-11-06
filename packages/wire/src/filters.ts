@@ -3,7 +3,7 @@
  * these before a value reaches Prisma; the console uses the same ones to fill its filter forms.
  */
 
-export type Provider = "GITHUB" | "GITLAB"
+import { PROVIDER_COLUMNS, type Provider } from "./providers"
 
 /** `PRTrackingStatus` in `packages/db/prisma/schema.prisma`, restated so this package needs no Prisma. */
 export const TRACKING_STATUSES = ["TRACKING", "PAUSED", "STOPPED"] as const
@@ -43,7 +43,7 @@ export function parseStatusFilter(raw: QueryValue): TrackingStatus | null {
 
 /** Narrow a `?provider=` value to a provider. */
 export function parseProviderFilter(raw: QueryValue): Provider | null {
-  return raw === "GITHUB" || raw === "GITLAB" ? raw : null
+  return PROVIDER_COLUMNS.find((column) => column === raw) ?? null
 }
 
 /** A Slack channel id (`C…`, `G…`), or null. */

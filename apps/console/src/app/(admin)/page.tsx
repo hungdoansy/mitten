@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import type { Overview as OverviewData } from "@mitten/wire"
+import { type Overview as OverviewData, PROVIDERS } from "@mitten/wire"
 
 import { BotError } from "@/components/bot-error"
 import { Icon } from "@/components/icons"
@@ -97,8 +97,10 @@ export default async function Overview() {
         />
         <StatCard
           label="Linked accounts"
-          value={linked.GITHUB + linked.GITLAB}
-          hint={`${linked.GITHUB} GitHub · ${linked.GITLAB} GitLab`}
+          value={Object.values(linked).reduce((sum, count) => sum + count, 0)}
+          hint={Object.values(PROVIDERS)
+            .map(({ column, name }) => `${linked[column]} ${name}`)
+            .join(" · ")}
           href="/accounts"
         />
       </dl>

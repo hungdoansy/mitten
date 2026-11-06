@@ -1,4 +1,4 @@
-import { PAGE_SIZES, SLACK_USER_KINDS, TRACKING_STATUSES } from "@mitten/wire"
+import { PAGE_SIZES, PROVIDER_COLUMNS, SLACK_USER_KINDS, TRACKING_STATUSES } from "@mitten/wire"
 import { z } from "zod"
 
 import type { BotRequest } from "@/bot-api"
@@ -84,7 +84,7 @@ export const TOOLS: Tool[] = [
     description: "Tracked PRs and MRs, newest first, with filters. Each row has the id other tools take.",
     input: {
       q: z.string().max(200).optional().describe("A PR link, `repo#12`, `group/project!12`, or words of the title"),
-      provider: z.enum(["GITHUB", "GITLAB"]).optional(),
+      provider: z.enum(PROVIDER_COLUMNS).optional(),
       channel: channelId.optional().describe("Only this Slack channel"),
       status: z.enum(TRACKING_STATUSES).optional(),
       quiet: z.boolean().optional().describe("Only PRs with no event for two weeks"),

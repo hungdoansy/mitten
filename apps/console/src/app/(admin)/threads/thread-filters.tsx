@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { TRACKING_STATUSES } from "@mitten/wire"
+import { PROVIDERS, TRACKING_STATUSES } from "@mitten/wire"
 
 import { buttonClass, inputClass } from "@/components/ui"
 
@@ -58,8 +58,11 @@ export function ThreadFilters({
         <span className="text-xs font-medium text-muted">Provider</span>
         <select name="provider" defaultValue={provider} className={inputClass}>
           <option value="">Any</option>
-          <option value="GITHUB">GitHub</option>
-          <option value="GITLAB">GitLab</option>
+          {Object.values(PROVIDERS).map(({ column, name }) => (
+            <option key={column} value={column}>
+              {name}
+            </option>
+          ))}
         </select>
       </label>
 

@@ -1,4 +1,5 @@
-import type { DeliveryStatus, Provider, TrackingStatus } from "./filters"
+import type { DeliveryStatus, TrackingStatus } from "./filters"
+import type { Provider } from "./providers"
 
 /**
  * What the bot's `/admin` API takes and returns. The console is its only client; both import

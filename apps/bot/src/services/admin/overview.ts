@@ -1,4 +1,4 @@
-import { type Overview, QUIET_AFTER_DAYS } from "@mitten/wire"
+import { type Overview, PROVIDER_COLUMNS, type Provider, QUIET_AFTER_DAYS } from "@mitten/wire"
 
 import { prismaClient } from "@/database/prisma"
 import { queueCounts } from "@/services/admin/queues"
@@ -36,7 +36,7 @@ export async function overview(now = Date.now()): Promise<Overview> {
       }),
     ])
 
-  const linked = (provider: "GITHUB" | "GITLAB") => links.find((row) => row.provider === provider)?._count._all ?? 0
+  const linked = (provider: Provider) => links.find((row) => row.provider === provider)?._count._all ?? 0
 
   return {
     checks,
@@ -47,7 +47,7 @@ export async function overview(now = Date.now()): Promise<Overview> {
       : null,
     tracking,
     allTracked,
-    linked: { GITHUB: linked("GITHUB"), GITLAB: linked("GITLAB") },
+    linked: Object.fromEntries(PROVIDER_COLUMNS.map((column) => [column, linked(column)])) as Overview["linked"],
     posted24h,
     failed24h,
     quiet,

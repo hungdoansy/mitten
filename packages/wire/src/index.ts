@@ -6,4 +6,5 @@
 export * from "./contract"
 export * from "./filters"
 export * from "./paging"
+export * from "./providers"
 export * from "./search"

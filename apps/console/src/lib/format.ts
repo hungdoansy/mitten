@@ -1,4 +1,12 @@
-import { QUIET_AFTER_DAYS, VN_TIME_ZONE } from "@mitten/wire"
+import {
+  PROVIDERS,
+  type Provider,
+  QUIET_AFTER_DAYS,
+  VN_TIME_ZONE,
+  parseProvider,
+  providerKind,
+  providerName,
+} from "@mitten/wire"
 
 export { QUIET_AFTER_DAYS, VN_TIME_ZONE }
 
@@ -21,8 +29,14 @@ export function timeAgo(at: Date | number, now = Date.now()): string {
 }
 
 /** GitHub writes `owner/repo#12`, GitLab `group/project!12` — the same split the bot's `refLabel` makes. */
-export function prLabel(row: { provider: string; repoPath: string; number: number }): string {
-  return `${row.repoPath}${row.provider === "GITLAB" ? "!" : "#"}${row.number}`
+export function prLabel(row: { provider: Provider; repoPath: string; number: number }): string {
+  return `${row.repoPath}${PROVIDERS[providerKind(row.provider)].refSeparator}${row.number}`
+}
+
+/** A provider as the bot reports it (`gitlab`, `GITLAB`), named for people; anything else shows as it came. */
+export function providerLabel(raw: string): string {
+  const kind = parseProvider(raw)
+  return kind ? providerName(kind) : raw
 }
 
 /** `1 item`, `3 items`. */
