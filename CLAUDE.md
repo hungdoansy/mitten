@@ -15,7 +15,7 @@ A pnpm workspace on **pnpm 11.1.3 and Node 24.22.2**, pinned to the exact patch 
 | --- | --- |
 | `apps/bot` (`@mitten/bot`) | The bot: Slack surface, webhooks, queues, provider adapters |
 | `apps/console` (`@mitten/console`) | Next.js 16 admin UI. Slack sign-in plus an email allowlist; reads and acts only through the bot's `/admin` API |
-| `apps/site` (`@mitten/site`) | The landing page and the setup guide (`/setup`): Next.js 16 exported to static HTML (`out/`), deployed to GitHub Pages by `pages.yml` |
+| `apps/site` (`@mitten/site`) | The landing page and the setup guide (`/setup`): Next.js 16 exported to static HTML (`out/`), hosted on Vercel |
 | `apps/mcp` (`@mitten/mcp`) | MCP server for AI assistants: reads and acts through the bot's `/admin` API as one console admin, like the console. [docs/mcp.md](docs/mcp.md) |
 | `packages/wire` (`@mitten/wire`) | What goes over the wire between bot and console: the `/admin` request and response types, and the parsers both sides use. No Prisma |
 | `packages/db` (`@mitten/db`) | Prisma schema, migrations and the generated client; the bot is its only consumer |

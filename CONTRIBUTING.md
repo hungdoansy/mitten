@@ -55,7 +55,7 @@ in [docs/concepts.md](docs/concepts.md).
 The admin console runs with `pnpm dev:console` on <http://localhost:7061>; signing in to it
 locally may need a second tunnel, see [docs/console.md](docs/console.md#run-it-locally). The landing page runs with `pnpm dev:site` on
 <http://localhost:7062>; `pnpm --filter @mitten/site build` writes it as static HTML to
-`apps/site/out/`, and the Site workflow publishes it to GitHub Pages from `main`.
+`apps/site/out/`, and the live site is hosted on Vercel.
 
 ## Useful commands
 

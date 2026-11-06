@@ -8,8 +8,8 @@ export const dynamic = "force-static"
 
 /**
  * docs/setup.md, the guide's AI copy, served next to the page people read. Read from the repository
- * at build time, so the two can't drift; pages.yml redeploys when it changes. Its relative links
- * (`pr-tracking.md`) would resolve against the site here, so they point at GitHub instead.
+ * at build time, so the two can't drift. Its relative links (`pr-tracking.md`) would resolve against
+ * the site here, so they point at GitHub instead.
  */
 export async function GET(): Promise<Response> {
   const markdown = await readFile(path.join(process.cwd(), "../../docs/setup.md"), "utf8")
