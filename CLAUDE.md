@@ -126,7 +126,8 @@ past problems — search it before changing a documented area.
   on the current branch, `main` included, is fine.
 - Default branch `main`. Commits are commitlint `type(scope): description`; types `feat` `fix`
   `docs` `style` `refactor` `perf` `test` `build` `ci` `chore` `revert`.
-- `ci.yml` runs format, lint, typecheck, test and build on every pull request; `release.yml` runs
+- `ci.yml` runs format, lint, typecheck, test and build on every pull request and every push to
+  `main`; `release.yml` runs
   the same checks on a `v*.*.*` tag, then publishes the bot and console images to GHCR.
   Run `pnpm check:fix`, then `pnpm verify`.
 - A user-facing feature adds its rows to [docs/regression-checklist.md](docs/regression-checklist.md)

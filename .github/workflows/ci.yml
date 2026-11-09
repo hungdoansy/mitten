@@ -1,9 +1,12 @@
 name: CI
 
-# Deliberately no `push` trigger. The release workflow (release.yml) calls this
-# workflow as its `check` job, so a tag push already runs this gate.
+# Pull requests are checked before they merge. A push to main is checked too: commits land there
+# directly, and two pull requests can each pass alone and break together once merged. Tags need
+# no trigger here: the release workflow (release.yml) calls this one as its `check` job.
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_call:
 
 # The literal `ci-` prefix is load-bearing: it keeps this group disjoint from
@@ -12,7 +15,8 @@ on:
 # without the prefix the called run would share its caller's group and cancel it.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request replaces its old run; every commit on main keeps its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 

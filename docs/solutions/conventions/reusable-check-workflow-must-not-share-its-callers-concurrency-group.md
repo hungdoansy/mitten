@@ -1,7 +1,7 @@
 ---
-title: "A reusable check workflow needs its own concurrency group and no push trigger"
+title: "A reusable check workflow needs its own concurrency group and no tag trigger"
 date: 2026-08-08
-last_updated: 2026-11-01
+last_updated: 2026-11-09
 category: conventions
 module: ci
 problem_type: convention
@@ -23,7 +23,7 @@ tags:
   - ci
 ---
 
-# A reusable check workflow needs its own concurrency group and no push trigger
+# A reusable check workflow needs its own concurrency group and no tag trigger
 
 ## Setup
 
@@ -45,7 +45,7 @@ Give each workflow a literal prefix no other can produce:
 # ci.yml
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # release.yml
 concurrency:
@@ -56,11 +56,25 @@ concurrency:
 The prefix holds however `github.workflow` resolves, so it stays correct even if the rule above
 is remembered wrong. Do not tidy it away.
 
-## 2. A push trigger on the callee runs the gate twice
+## 2. A tag trigger on the callee runs the gate twice
 
-Pick triggers by asking how the workflow is entered. Pull requests enter `ci.yml` directly; a
-release enters through `release.yml`'s call. Adding `push` to `ci.yml`, as a single-workflow repo
-would, makes a tag push run the checks once on its own and once inside the release.
+Pick triggers by asking how the workflow is entered. Pull requests and pushes to `main` enter
+`ci.yml` directly; a release enters through `release.yml`'s call. A bare `push` trigger, as a
+single-workflow repo would have, also fires on tags, so a tag push runs the checks once on its own
+and once inside the release. Name the branch instead:
+
+```yaml
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+```
+
+A `push` filter that names only branches never fires for a tag. Commits land on `main` directly
+too, and two pull requests can each pass alone and fail together, so `main` needs the run. Only
+pull request runs cancel in progress: a newer push replaces an old one there, while each commit
+on `main` keeps its own result.
 
 ## 3. The status check gets a new name
 
@@ -73,8 +87,8 @@ the callee, and the call site keeps only `permissions`, `needs`, `if`, `with` an
 ## Checking a change
 
 YAML that parses proves only syntax. Open a pull request and confirm the CI run appears
-(`gh run list --branch <branch>`); for the release path, push a tag and confirm one `check` run
-inside the Release run and no separate CI run.
+(`gh run list --branch <branch>`); for `main`, push and confirm one CI run; for the release path, push a tag
+and confirm one `check` run inside the Release run and no separate CI run.
 
 Step order inside `ci.yml` matters too: `db:generate` and the `packages/*` build come before
 typecheck and tests, see

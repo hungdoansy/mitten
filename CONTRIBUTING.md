@@ -78,7 +78,8 @@ CHANNEL=C0123456789 pnpm --filter @mitten/bot exec tsx scripts/test-slack.ts
 
 ## Checks
 
-CI runs these on every pull request, and a release runs them again before publishing. Run them
+CI runs these on every pull request and every push to `main`, and a release runs them again before
+publishing. Run them
 before you push:
 
 ```bash
