@@ -1,6 +1,6 @@
 import type { WebClient } from "@slack/web-api"
 
-import { CHANNEL_OFF_UNTRACK_TEXT, COMMANDS, PERSON_OFF_UNTRACK_TEXT } from "@/constants"
+import { CHANNEL_OFF_UNTRACK_TEXT, COMMANDS, EMOJI, PERSON_OFF_UNTRACK_TEXT } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { enabledAdapters } from "@/providers/registry"
 import { parseProvider, providerName } from "@/providers/types"
@@ -150,7 +150,7 @@ export function helpLines(): string[] {
 
 export function helpText(): string {
   return [
-    '*mitten* syncs pull requests into Slack threads. Post a PR link with the word "review" in a channel mitten is in, react with `:mitten:`, or use the *Track PRs* shortcut.',
+    `*mitten* syncs pull requests into Slack threads. Post a PR link with the word "review" in a channel mitten is in, react with \`:${EMOJI.TRACK}:\`, or use the *Track PRs* shortcut.`,
     "",
     "*Commands* (also work as `@mitten <command>`):",
     ...helpLines(),

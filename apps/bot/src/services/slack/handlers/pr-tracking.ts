@@ -2,6 +2,7 @@ import type { App } from "@slack/bolt"
 import type { ConversationsInfoResponse, WebClient } from "@slack/web-api"
 
 import {
+  EMOJI,
   ACCESS_UNKNOWN_TEXT,
   CHANNEL_OFF_UNTRACK_TEXT,
   MAX_TRACKED_PER_MESSAGE,
@@ -164,7 +165,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
   app.event("reaction_added", async ({ event, client: reactionClient }) => {
     try {
       // Cheap filter: only care about :mitten: (PR tracking)
-      if (event.reaction !== "mitten") return
+      if (event.reaction !== EMOJI.TRACK) return
 
       if (event.item.type !== "message") {
         logger.debug("[reaction_added] skip: item is not a message", { itemType: event.item.type })

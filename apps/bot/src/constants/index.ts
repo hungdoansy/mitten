@@ -9,6 +9,21 @@ export const SHORTCUTS = {
   UNTRACK_PRS: "untrack_prs_shortcut",
 } as const
 
+/**
+ * The emoji mitten reads and sets, by their Slack names. `TRACK` and `MERGED` are custom: a
+ * workspace uploads them from `assets/emoji/` under exactly these names (the setup guide's step).
+ */
+export const EMOJI = {
+  /** Reacting with it to a message tracks the PRs that message links. */
+  TRACK: "mitten",
+  /** Set on a thread's root message when its PR merges. */
+  MERGED: "pr-merged",
+  /** Set on a thread's root message when its PR closes, and taken away when it reopens. */
+  CLOSED: "x",
+} as const
+
+export type Emoji = (typeof EMOJI)[keyof typeof EMOJI]
+
 export const COMMANDS = {
   /** The one slash command. Every verb is a subcommand, shared with `@mitten`. */
   MITTEN: "/mitten",

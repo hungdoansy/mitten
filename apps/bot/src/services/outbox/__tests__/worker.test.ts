@@ -42,6 +42,7 @@ import { cacheService } from "@/services/cache"
 import type { Notice, OutboxJob } from "@/services/outbox/types"
 import { deliverNotice } from "@/services/outbox/worker"
 import { rateLimiterService } from "@/services/rate-limiter"
+import { EMOJI, type Emoji } from "@/constants"
 
 const isDelivered = cacheService.isDelivered as jest.Mock
 const acquireLock = cacheService.acquireDeliveryLock as jest.Mock
@@ -157,7 +158,7 @@ describe("deliverNotice: pause", () => {
     mockIsPaused.mockResolvedValue(true)
     await deliverNotice(eventJob())
     await deliverNotice(job({ kind: "untracked", prs: [], actor: { slackUserId: "U9", source: "console" } }))
-    await deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: "x" }))
+    await deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: EMOJI.CLOSED }))
     expect(post).not.toHaveBeenCalled()
     expect(mockSender.addReaction).not.toHaveBeenCalled()
     expect(markDelivered).not.toHaveBeenCalled()
@@ -168,7 +169,7 @@ describe("deliverNotice: a channel mitten is off in", () => {
   it("drops every kind, without posting or marking, so turning it back on replays nothing", async () => {
     mockIsChannelOn.mockResolvedValue(false)
     await deliverNotice(eventJob())
-    await deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: "x" }))
+    await deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: EMOJI.CLOSED }))
     expect(mockIsChannelOn).toHaveBeenCalledWith("C1")
     expect(post).not.toHaveBeenCalled()
     expect(mockSender.addReaction).not.toHaveBeenCalled()
@@ -301,12 +302,12 @@ describe("deliverNotice: the channel's rate limit is slept, not just measured", 
     try {
       checkRate.mockResolvedValueOnce(false).mockResolvedValue(true)
       waitRate.mockResolvedValue(2000)
-      const promise = deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: "tada" }))
+      const promise = deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: EMOJI.MERGED }))
       await jest.advanceTimersByTimeAsync(0)
       expect(mockSender.addReaction).not.toHaveBeenCalled()
       await jest.advanceTimersByTimeAsync(2000)
       await promise
-      expect(mockSender.addReaction).toHaveBeenCalledWith("C1", "1.1", "tada")
+      expect(mockSender.addReaction).toHaveBeenCalledWith("C1", "1.1", EMOJI.MERGED)
     } finally {
       jest.useRealTimers()
     }
@@ -314,14 +315,14 @@ describe("deliverNotice: the channel's rate limit is slept, not just measured", 
 })
 
 describe("deliverNotice: the root message's badge", () => {
-  const badge = (action: "add" | "remove", emoji = "pr-merged") =>
+  const badge = (action: "add" | "remove", emoji: Emoji = EMOJI.MERGED) =>
     job({ kind: "reaction", action, messageTs: "1.1", emoji })
 
   it("adds or removes the emoji on the root message, with no post", async () => {
     await deliverNotice(badge("add"))
-    await deliverNotice(badge("remove", "x"))
-    expect(mockSender.addReaction).toHaveBeenCalledWith("C1", "1.1", "pr-merged")
-    expect(mockSender.removeReaction).toHaveBeenCalledWith("C1", "1.1", "x")
+    await deliverNotice(badge("remove", EMOJI.CLOSED))
+    expect(mockSender.addReaction).toHaveBeenCalledWith("C1", "1.1", EMOJI.MERGED)
+    expect(mockSender.removeReaction).toHaveBeenCalledWith("C1", "1.1", EMOJI.CLOSED)
     expect(post).not.toHaveBeenCalled()
   })
 
