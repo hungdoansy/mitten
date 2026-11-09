@@ -4,7 +4,7 @@ import type { WebClient } from "@slack/web-api"
 import { config } from "@/config"
 import { logger } from "@/utils/logger"
 
-import { ACTIONS } from "@/constants"
+import { ACTIONS, REPLY_EMOJI } from "@/constants"
 import { type ProviderKind, providerName } from "@/providers/types"
 import { setWorkspaceTeamId } from "@/services/slack-users"
 import { publishHome } from "@/services/slack/home"
@@ -159,7 +159,7 @@ export class SlackService {
               type: "section",
               text: {
                 type: "mrkdwn",
-                text: `✅ *Connected to ${name}* as @${escapeMrkdwn(username)}\n\nmitten will now @-mention you when someone reviews or comments on your ${noun(provider)}s.`,
+                text: `${REPLY_EMOJI.DONE} *Connected to ${name}* as @${escapeMrkdwn(username)}\n\nmitten will now @-mention you when someone reviews or comments on your ${noun(provider)}s.`,
               },
             },
             {

@@ -1,6 +1,6 @@
 import type { WebClient } from "@slack/web-api"
 
-import { CHANNEL_OFF_UNTRACK_TEXT, COMMANDS, EMOJI, PERSON_OFF_UNTRACK_TEXT } from "@/constants"
+import { CHANNEL_OFF_UNTRACK_TEXT, COMMANDS, REACTIONS, PERSON_OFF_UNTRACK_TEXT, REPLY_EMOJI } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { enabledAdapters } from "@/providers/registry"
 import { parseProvider, providerName } from "@/providers/types"
@@ -63,11 +63,11 @@ async function runStatus(inv: Invocation, client: WebClient): Promise<CommandRep
   try {
     const info = await client.conversations.info({ channel: inv.channelId })
     membership = info.channel?.is_member
-      ? "✅ mitten is in this channel"
-      : "⚠️ mitten is not in this channel. Invite it to track PR links posted here"
+      ? `${REPLY_EMOJI.DONE} mitten is in this channel`
+      : `${REPLY_EMOJI.WARNING} mitten is not in this channel. Invite it to track PR links posted here`
   } catch (error) {
     logger.warn("Could not read channel membership for status", { error, channelId: inv.channelId })
-    membership = "❔ Could not check whether mitten is in this channel"
+    membership = `${REPLY_EMOJI.UNKNOWN} Could not check whether mitten is in this channel`
   }
 
   const trackedCount = await prismaClient.pRTracking.count({
@@ -113,7 +113,7 @@ async function runLink(inv: Invocation): Promise<CommandReply> {
   const provider = parseProvider(inv.args[1])
   const url = provider ? await startLink(provider, inv.slackUserId) : null
   if (!provider || !url) return cannotLink("link", inv.args[1])
-  return { text: `<${url}|🔗 Connect your ${providerName(provider)} account>` }
+  return { text: `<${url}|${REPLY_EMOJI.LINK} Connect your ${providerName(provider)} account>` }
 }
 
 async function runUnlink(inv: Invocation): Promise<CommandReply> {
@@ -121,7 +121,8 @@ async function runUnlink(inv: Invocation): Promise<CommandReply> {
   if (!provider || !linkableProviders().includes(provider)) return cannotLink("unlink", inv.args[1])
   const name = providerName(provider)
   const result = await unlink(provider, inv.slackUserId)
-  if (result === "failed") return { text: `❌ Failed to disconnect your ${name} account. Please try again.` }
+  if (result === "failed")
+    return { text: `${REPLY_EMOJI.FAILED} Failed to disconnect your ${name} account. Please try again.` }
   return { text: `Your ${name} account is disconnected.` }
 }
 
@@ -150,7 +151,7 @@ export function helpLines(): string[] {
 
 export function helpText(): string {
   return [
-    `*mitten* syncs pull requests into Slack threads. Post a PR link with the word "review" in a channel mitten is in, react with \`:${EMOJI.TRACK}:\`, or use the *Track PRs* shortcut.`,
+    `*mitten* syncs pull requests into Slack threads. Post a PR link with the word "review" in a channel mitten is in, react with \`:${REACTIONS.TRACK}:\`, or use the *Track PRs* shortcut.`,
     "",
     "*Commands* (also work as `@mitten <command>`):",
     ...helpLines(),

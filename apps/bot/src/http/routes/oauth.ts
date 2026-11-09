@@ -1,3 +1,4 @@
+import { REPLY_EMOJI } from "@/constants"
 import type express from "express"
 import { adapterFor } from "@/providers/registry"
 import { parseProvider, providerName } from "@/providers/types"
@@ -25,7 +26,7 @@ function failurePage(res: express.Response, status: number, name: string, why: s
     renderOAuthResultPage({
       title: "Connection Failed",
       ok: false,
-      heading: "❌ Connection Failed",
+      heading: `${REPLY_EMOJI.FAILED} Connection Failed`,
       lines: [why || `There was an error connecting your ${name} account.`, "Please try again from Slack."],
     })
   )
@@ -121,7 +122,7 @@ export async function handleLinkConfirm(req: express.Request, res: express.Respo
       renderOAuthResultPage({
         title: `${name} Connected`,
         ok: true,
-        heading: "✅ Success!",
+        heading: `${REPLY_EMOJI.DONE} Success!`,
         lines: [`Your ${name} account is connected to Slack.`, "You can now close this window and return to Slack."],
       })
     )

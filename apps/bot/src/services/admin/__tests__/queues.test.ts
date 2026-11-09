@@ -1,5 +1,5 @@
 import { channelOfQueue, summarizeJob } from "@/services/admin/queues"
-import { EMOJI } from "@/constants"
+import { REACTIONS } from "@/constants"
 
 describe("summarizeJob", () => {
   it("names an event post by its event, and keeps its channel and PR", () => {
@@ -17,8 +17,8 @@ describe("summarizeJob", () => {
     [{ kind: "joined" }, "Announce someone joining a thread"],
     [{ kind: "tracked" }, 'Post "Now tracking" in a thread'],
     [{ kind: "untracked" }, "Confirm an untrack in a thread"],
-    [{ kind: "reaction", action: "add", emoji: EMOJI.MERGED }, `Add :${EMOJI.MERGED}: on a root message`],
-    [{ kind: "reaction", action: "remove", emoji: EMOJI.CLOSED }, `Remove :${EMOJI.CLOSED}: on a root message`],
+    [{ kind: "reaction", action: "add", emoji: REACTIONS.MERGED }, `Add :${REACTIONS.MERGED}: on a root message`],
+    [{ kind: "reaction", action: "remove", emoji: REACTIONS.CLOSED }, `Remove :${REACTIONS.CLOSED}: on a root message`],
   ])("names each other notice kind: %o", (notice, summary) => {
     expect(summarizeJob("deliver_notice", { channelId: "C1", notice })).toEqual({
       summary,

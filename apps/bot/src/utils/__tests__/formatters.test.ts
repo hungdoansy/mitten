@@ -1,4 +1,4 @@
-import { ATTACHMENT_COLOR, MAX_TRUNCATION_LENGTH } from "@/constants"
+import { ATTACHMENT_COLOR, MAX_TRUNCATION_LENGTH, EVENT_EMOJI } from "@/constants"
 import {
   formatEvent,
   indefiniteArticle,
@@ -150,9 +150,9 @@ describe("formatBodyForSlack: GitHub markdown", () => {
   })
 
   it("links an image behind an emoji, and the <img> tag GitHub writes for a pasted one", () => {
-    expect(md("![](https://i/a.png)")).toBe(":frame_with_picture: <https://i/a.png|image>")
+    expect(md("![](https://i/a.png)")).toBe(`${EVENT_EMOJI.IMAGE} <https://i/a.png|image>`)
     expect(md('<img width="300" alt="screenshot" src="https://i/b.png">')).toBe(
-      ":frame_with_picture: <https://i/b.png|screenshot>"
+      `${EVENT_EMOJI.IMAGE} <https://i/b.png|screenshot>`
     )
   })
 
@@ -322,7 +322,7 @@ describe("formatEvent", () => {
 
   it("puts the commenter in a header above the comment's attachment", () => {
     const msg = formatEvent(commentOn(github), linked)
-    expect(header(msg)).toBe(":speech_balloon: <@U1>")
+    expect(header(msg)).toBe(`${EVENT_EMOJI.COMMENTED} <@U1>`)
     expect(msg.text).toBe("octocat commented on acme/api#42")
     expect(msg.attachments?.[0].fallback).toBe("octocat commented on acme/api#42")
     expect(JSON.stringify(msg.attachments)).not.toContain("<@U1>")
@@ -330,7 +330,7 @@ describe("formatEvent", () => {
 
   it("names an unlinked commenter by plain username, with no link to a host profile", () => {
     const msg = formatEvent(commentOn(github), unlinked)
-    expect(header(msg)).toBe(":speech_balloon: @octocat")
+    expect(header(msg)).toBe(`${EVENT_EMOJI.COMMENTED} @octocat`)
     expect(JSON.stringify(msg)).not.toContain("github.com/octocat")
   })
 
@@ -371,13 +371,13 @@ describe("formatEvent", () => {
 
   it("heads a review with its verdict and the reviewer, and builds the fallback", () => {
     const msg = formatEvent({ type: "reviewed", ref: github, actor: octocat, state: "approved" }, linked)
-    expect(header(msg)).toBe(":white_check_mark: <@U1> approved")
+    expect(header(msg)).toBe(`${EVENT_EMOJI.APPROVED} <@U1> approved`)
     expect(msg.text).toBe("octocat approved acme/api#42")
   })
 
   it("drops the reviewer's name from the header when the review posts as them", () => {
     const msg = formatEvent({ type: "reviewed", ref: github, actor: octocat, state: "approved" }, asAlice)
-    expect(header(msg)).toBe(":white_check_mark: Approved")
+    expect(header(msg)).toBe(`${EVENT_EMOJI.APPROVED} Approved`)
     expect(msg.sender).toEqual(asAlice.sender)
   })
 
@@ -401,20 +401,20 @@ describe("formatEvent", () => {
       { type: "reviewed", ref: github, actor: octocat, state: "changes_requested", body: "fix" },
       linked
     )
-    expect(header(msg)).toBe(":pencil2: <@U1> requested changes")
+    expect(header(msg)).toBe(`${EVENT_EMOJI.CHANGES_REQUESTED} <@U1> requested changes`)
     expect(msg.attachments?.[0].color).toBe(ATTACHMENT_COLOR)
     expect(msg.text).toBe("octocat requested changes on acme/api#42")
   })
 
   it("uses the commented color and verdict for a commented review", () => {
     const msg = formatEvent({ type: "reviewed", ref: github, actor: octocat, state: "commented", body: "hm" }, linked)
-    expect(header(msg)).toBe(":speech_balloon: <@U1> reviewed")
+    expect(header(msg)).toBe(`${EVENT_EMOJI.REVIEWED} <@U1> reviewed`)
     expect(msg.attachments?.[0].color).toBe(ATTACHMENT_COLOR)
   })
 
   it("reports a withdrawn GitLab approval", () => {
     const msg = formatEvent({ type: "reviewed", ref: gitlab, actor: octocat, state: "unapproved" }, linked)
-    expect(header(msg)).toBe(":heavy_minus_sign: <@U1> removed approval")
+    expect(header(msg)).toBe(`${EVENT_EMOJI.UNAPPROVED} <@U1> removed approval`)
     expect(msg.text).toBe("octocat removed approval from platform/backend/api!7")
   })
 
@@ -424,23 +424,25 @@ describe("formatEvent", () => {
 
   it("heads a merge, close or reopen with who did it, and keeps the summary as the notification text", () => {
     const merged = formatEvent({ type: "merged", ref: gitlab, actor: octocat }, linked)
-    expect(header(merged)).toBe("🎉 <@U1> merged")
+    expect(header(merged)).toBe(`${EVENT_EMOJI.MERGED} <@U1> merged`)
     expect(merged.text).toBe("platform/backend/api!7 merged")
-    expect(header(formatEvent({ type: "closed", ref: github, actor: octocat }, unlinked))).toBe("🔒 @octocat closed")
+    expect(header(formatEvent({ type: "closed", ref: github, actor: octocat }, unlinked))).toBe(
+      `${EVENT_EMOJI.CLOSED} @octocat closed`
+    )
     expect(header(formatEvent({ type: "reopened", ref: github, actor: octocat }, unlinked))).toBe(
-      "🔓 @octocat reopened"
+      `${EVENT_EMOJI.REOPENED} @octocat reopened`
     )
   })
 
   it("posts a linked user's merge as them, capitalized and unnamed", () => {
     const msg = formatEvent({ type: "merged", ref: github, actor: octocat }, asAlice)
-    expect(header(msg)).toBe("🎉 Merged")
+    expect(header(msg)).toBe(`${EVENT_EMOJI.MERGED} Merged`)
     expect(msg.sender).toEqual(asAlice.sender)
   })
 
   it("names the PR, linked, in a thread that tracks several", () => {
     const msg = formatEvent({ type: "closed", ref: gitlab, actor: octocat }, unlinked, { sharedThread: true })
-    expect(header(msg)).toBe(`🔒 @octocat closed <${gitlab.url}|platform/backend/api!7>`)
+    expect(header(msg)).toBe(`${EVENT_EMOJI.CLOSED} @octocat closed <${gitlab.url}|platform/backend/api!7>`)
   })
 
   it("puts the pusher in a push", () => {

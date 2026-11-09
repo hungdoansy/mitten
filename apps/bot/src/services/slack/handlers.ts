@@ -1,7 +1,7 @@
 import type { App } from "@slack/bolt"
 import type { WebClient } from "@slack/web-api"
 
-import { COMMANDS } from "@/constants"
+import { COMMANDS, REPLY_EMOJI } from "@/constants"
 import { dispatch, parseInvocationText } from "@/services/slack/commands"
 import { registerAccountLinkHandlers } from "@/services/slack/handlers/account-link"
 import { registerChannelHandlers } from "@/services/slack/handlers/channels"
@@ -54,7 +54,7 @@ export function registerEventHandlers(
     } catch (error) {
       logger.error("Error handling /mitten command", { error, userId: command.user_id })
       try {
-        await respond({ response_type: "ephemeral", text: "❌ Failed to process the command." })
+        await respond({ response_type: "ephemeral", text: `${REPLY_EMOJI.FAILED} Failed to process the command.` })
       } catch {
         // Avoid masking the original error
       }

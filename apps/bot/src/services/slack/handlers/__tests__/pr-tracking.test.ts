@@ -14,7 +14,7 @@ jest.mock("@/utils/logger", () => ({
 import type { App } from "@slack/bolt"
 
 import { registerPrTrackingHandlers } from "@/services/slack/handlers/pr-tracking"
-import { EMOJI } from "@/constants"
+import { REACTIONS } from "@/constants"
 
 type ReactionHandler = (args: { event: Record<string, unknown>; client: unknown }) => Promise<void>
 
@@ -50,7 +50,7 @@ describe("reaction_added", () => {
   }
 
   it("starts tracking on :mitten:", async () => {
-    await react(EMOJI.TRACK)
+    await react(REACTIONS.TRACK)
     expect(history).toHaveBeenCalledWith(expect.objectContaining({ channel: "C1", latest: "100.1" }))
   })
 

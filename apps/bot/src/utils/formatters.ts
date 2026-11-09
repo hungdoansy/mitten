@@ -1,4 +1,4 @@
-import { ATTACHMENT_COLOR, MAX_BODY_SCAN_LENGTH, MAX_TRUNCATION_LENGTH } from "@/constants"
+import { ATTACHMENT_COLOR, MAX_BODY_SCAN_LENGTH, MAX_TRUNCATION_LENGTH, EVENT_EMOJI } from "@/constants"
 import { PROVIDERS, type PrEvent, type PrRef, type ProviderKind } from "@/providers/types"
 import type { SlackSender } from "@/services/mentions"
 import { type MentionTags, proseLineToMrkdwn, stripHtmlComments, tableLength, tableToMrkdwn } from "@/utils/markdown"
@@ -183,7 +183,7 @@ export function formatCommented(
   const label = options.sharedThread ? `View ${escapeMrkdwn(refLabel(event.ref))}` : "View"
   const body = bodyText(event.body, mentions.inBody)
   // A linked commenter is the post's sender, so no header is left to say who.
-  const header = mentions.sender ? null : `:speech_balloon: ${mentions.actor}`
+  const header = mentions.sender ? null : `${EVENT_EMOJI.COMMENTED} ${mentions.actor}`
   // The attachment's blocks keep the View link in a context line. Slack rejects a section with
   // empty text, so no body, no section.
   const attachment = {
@@ -197,10 +197,10 @@ export function formatCommented(
 }
 
 const VERDICTS = {
-  approved: { emoji: ":white_check_mark:", done: "approved", verb: "approved" },
-  changes_requested: { emoji: ":pencil2:", done: "requested changes", verb: "requested changes on" },
-  commented: { emoji: ":speech_balloon:", done: "reviewed", verb: "reviewed" },
-  unapproved: { emoji: ":heavy_minus_sign:", done: "removed approval", verb: "removed approval from" },
+  approved: { emoji: EVENT_EMOJI.APPROVED, done: "approved", verb: "approved" },
+  changes_requested: { emoji: EVENT_EMOJI.CHANGES_REQUESTED, done: "requested changes", verb: "requested changes on" },
+  commented: { emoji: EVENT_EMOJI.REVIEWED, done: "reviewed", verb: "reviewed" },
+  unapproved: { emoji: EVENT_EMOJI.UNAPPROVED, done: "removed approval", verb: "removed approval from" },
 } as const
 
 export function formatReviewed(event: Extract<PrEvent, { type: "reviewed" }>, mentions: Mentions): FormattedMessage {
@@ -252,7 +252,7 @@ export function formatPushed(event: Extract<PrEvent, { type: "pushed" }>, mentio
 
 /** Posted as mitten just before someone's first post in a thread. */
 export function formatJoinNotice(mention: string): FormattedMessage {
-  const said = `:wave: ${mention} joined the thread`
+  const said = `${EVENT_EMOJI.JOINED} ${mention} joined the thread`
   return { text: said, blocks: [{ type: "context", elements: [{ type: "mrkdwn", text: said }] }] }
 }
 
@@ -263,11 +263,11 @@ export function formatEvent(event: PrEvent, mentions: Mentions, options: FormatO
     case "reviewed":
       return formatReviewed(event, mentions)
     case "merged":
-      return stateChange(event, mentions, "🎉", options)
+      return stateChange(event, mentions, EVENT_EMOJI.MERGED, options)
     case "closed":
-      return stateChange(event, mentions, "🔒", options)
+      return stateChange(event, mentions, EVENT_EMOJI.CLOSED, options)
     case "reopened":
-      return stateChange(event, mentions, "🔓", options)
+      return stateChange(event, mentions, EVENT_EMOJI.REOPENED, options)
     case "pushed":
       return formatPushed(event, mentions)
   }

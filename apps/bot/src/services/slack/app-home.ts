@@ -1,4 +1,4 @@
-import { ACTIONS, EMOJI, HOME_MAY_NOT_TRACK_TEXT, HOME_MAY_TRACK_TEXT, PAUSED_TEXT } from "@/constants"
+import { ACTIONS, REACTIONS, HOME_MAY_NOT_TRACK_TEXT, HOME_MAY_TRACK_TEXT, PAUSED_TEXT, REPLY_EMOJI } from "@/constants"
 import { type ProviderKind, providerName } from "@/providers/types"
 import { helpLines } from "@/services/slack/commands"
 import { escapeMrkdwn } from "@/utils/slack"
@@ -34,14 +34,14 @@ export function getOverviewBlocks() {
   return [
     section(
       [
-        "*mitten* 🧤",
+        `*mitten* ${REPLY_EMOJI.MITTEN}`,
         "",
         "mitten syncs pull requests into Slack threads. Every push, review, comment, merge, close and reopen on a tracked PR is posted into the thread under the message that shared it.",
       ].join("\n")
     ),
     { type: "divider" },
     section(
-      `*Track a PR*: post a PR link with the word "review" in any channel mitten is in, react to the message with \`:${EMOJI.TRACK}:\`, or use the *Track PRs* message shortcut.`
+      `*Track a PR*: post a PR link with the word "review" in any channel mitten is in, react to the message with \`:${REACTIONS.TRACK}:\`, or use the *Track PRs* message shortcut.`
     ),
     section(["*Commands* (also work as `@mitten <command>`)", ...helpLines()].join("\n")),
     { type: "divider" },
@@ -66,7 +66,10 @@ export function getAccountBlocks(rows: AccountRow[]) {
     if (!row.linkable) return [section(`*${name}*: linking isn't configured here`)]
     return [
       section(`*${name}*: not linked. Link it so mitten @-mentions you when someone reviews or comments on your PRs.`),
-      { type: "actions", elements: [button(`Link ${name} 🔗`, ACTIONS.LINK_ACCOUNT, row.provider, "primary")] },
+      {
+        type: "actions",
+        elements: [button(`Link ${name} ${REPLY_EMOJI.LINK}`, ACTIONS.LINK_ACCOUNT, row.provider, "primary")],
+      },
     ]
   })
 }

@@ -10,10 +10,10 @@ export const SHORTCUTS = {
 } as const
 
 /**
- * The emoji mitten reads and sets, by their Slack names. `TRACK` and `MERGED` are custom: a
+ * The reactions mitten reads and sets, by their Slack names. `TRACK` and `MERGED` are custom: a
  * workspace uploads them from `assets/emoji/` under exactly these names (the setup guide's step).
  */
-export const EMOJI = {
+export const REACTIONS = {
   /** Reacting with it to a message tracks the PRs that message links. */
   TRACK: "mitten",
   /** Set on a thread's root message when its PR merges. */
@@ -22,7 +22,35 @@ export const EMOJI = {
   CLOSED: "x",
 } as const
 
-export type Emoji = (typeof EMOJI)[keyof typeof EMOJI]
+export type ReactionName = (typeof REACTIONS)[keyof typeof REACTIONS]
+
+/** What heads each post in a PR's thread, by what happened. A `:name:` or the character; Slack shows both. */
+export const EVENT_EMOJI = {
+  COMMENTED: ":speech_balloon:",
+  APPROVED: ":white_check_mark:",
+  CHANGES_REQUESTED: ":pencil2:",
+  /** A review that neither approves nor asks for changes. */
+  REVIEWED: ":speech_balloon:",
+  UNAPPROVED: ":heavy_minus_sign:",
+  MERGED: "🎉",
+  CLOSED: "🔒",
+  REOPENED: "🔓",
+  JOINED: ":wave:",
+  /** Before the link an image in a comment becomes. */
+  IMAGE: ":frame_with_picture:",
+} as const
+
+/** What starts mitten's own replies and pages, so one kind of outcome reads the same everywhere. */
+export const REPLY_EMOJI = {
+  DONE: "✅",
+  FAILED: "❌",
+  WARNING: "⚠️",
+  UNKNOWN: "❔",
+  LINK: "🔗",
+  STOPPED: "🛑",
+  PAUSED: "⏸️",
+  MITTEN: "🧤",
+} as const
 
 export const COMMANDS = {
   /** The one slash command. Every verb is a subcommand, shared with `@mitten`. */
@@ -50,7 +78,7 @@ export const USER_ACTIVITY_DAYS = 90
 export const ATTACHMENT_COLOR = "#9ca3af"
 
 /** What a paused bot tells someone who asked it for something (`services/pause.ts`). */
-export const PAUSED_TEXT = "⏸️ mitten is paused by an admin, so it is not tracking or posting right now."
+export const PAUSED_TEXT = `${REPLY_EMOJI.PAUSED} mitten is paused by an admin, so it is not tracking or posting right now.`
 
 /** What someone is told, once per channel, when they try to track in a channel mitten is off in. */
 export const CHANNEL_OFF_TEXT = "mitten is off in this channel. A mitten admin can turn it on."

@@ -1,5 +1,5 @@
 import type Queue from "bull"
-import { EMOJI, type Emoji } from "@/constants"
+import { REACTIONS, type ReactionName } from "@/constants"
 
 import type { ParsedDelivery, PrEvent, ProviderKind } from "@/providers/types"
 import { type TrackedPR, cacheService } from "@/services/cache"
@@ -123,11 +123,11 @@ export async function processDelivery(
   }
 }
 
-/** The root message's state badge: merged adds `EMOJI.MERGED`, closed adds `EMOJI.CLOSED`, reopened takes that away. */
-function rootReaction(type: PrEvent["type"]): { action: "add" | "remove"; emoji: Emoji } | undefined {
-  if (type === "merged") return { action: "add", emoji: EMOJI.MERGED }
-  if (type === "closed") return { action: "add", emoji: EMOJI.CLOSED }
-  if (type === "reopened") return { action: "remove", emoji: EMOJI.CLOSED }
+/** The root message's state badge: merged adds `REACTIONS.MERGED`, closed adds `REACTIONS.CLOSED`, reopened takes that away. */
+function rootReaction(type: PrEvent["type"]): { action: "add" | "remove"; emoji: ReactionName } | undefined {
+  if (type === "merged") return { action: "add", emoji: REACTIONS.MERGED }
+  if (type === "closed") return { action: "add", emoji: REACTIONS.CLOSED }
+  if (type === "reopened") return { action: "remove", emoji: REACTIONS.CLOSED }
   return undefined
 }
 

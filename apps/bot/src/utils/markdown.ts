@@ -5,6 +5,8 @@
  * caller keeps code verbatim.
  */
 
+import { EVENT_EMOJI } from "@/constants"
+
 /**
  * Drop HTML comments, outside fenced code. PR templates are full of them, and they go before
  * truncation so a template's instructions cannot spend the whole length budget. An unclosed fence
@@ -90,7 +92,7 @@ function inline(line: string, tags?: MentionTags): string {
     // An image shows as a link, so the emoji says what is behind it.
     .replace(
       /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
-      (_, alt: string, url: string) => `:frame_with_picture: ${asLink(url, alt || "image")}`
+      (_, alt: string, url: string) => `${EVENT_EMOJI.IMAGE} ${asLink(url, alt || "image")}`
     )
     .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, text: string, url: string) => asLink(url, text))
     .replace(/&lt;((?:https?:\/\/|mailto:)[^\s]*?)&gt;/gi, (_, url: string) => keep(`<${url.replace(/\|/g, "%7C")}>`))

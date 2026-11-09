@@ -1,5 +1,6 @@
 import type { PrEvent, PrRef } from "@/providers/types"
 import { renderNotice } from "@/services/slack/render"
+import { EVENT_EMOJI } from "@/constants"
 
 const ref: PrRef = {
   kind: "github",
@@ -36,7 +37,9 @@ describe("renderNotice", () => {
   })
 
   it("announces someone joining the thread", () => {
-    expect(renderNotice({ kind: "joined", mention: "<@U3>" }).text).toBe(":wave: <@U3> joined the thread")
+    expect(renderNotice({ kind: "joined", mention: "<@U3>" }).text).toBe(
+      `${EVENT_EMOJI.JOINED} <@U3> joined the thread`
+    )
   })
 
   it("lists each tracked PR with its title, or the hint when the host would not show it", () => {

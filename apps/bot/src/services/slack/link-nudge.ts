@@ -1,4 +1,4 @@
-import { ACTIONS } from "@/constants"
+import { ACTIONS, REPLY_EMOJI } from "@/constants"
 import { type ProviderKind, providerName } from "@/providers/types"
 import { linkableProviders, linkedAccounts } from "@/services/linking"
 import { redisService } from "@/services/redis"
@@ -36,7 +36,7 @@ export async function nudgeUnlinkedPoster(
     for (const kind of providersToNudge(refKinds, linkable, linked)) {
       if (!(await redisService.setnx(`link_nudged:${kind}:${slackUserId}`, "1"))) continue
       const name = providerName(kind)
-      const text = `🔗 Link your ${name} account so mitten @-mentions you when someone reviews or comments on your ${noun(kind)}s.`
+      const text = `${REPLY_EMOJI.LINK} Link your ${name} account so mitten @-mentions you when someone reviews or comments on your ${noun(kind)}s.`
       await slackSender.postEphemeral({
         channel,
         user: slackUserId,

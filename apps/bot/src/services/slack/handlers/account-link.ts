@@ -1,6 +1,6 @@
 import type { App, BlockAction, ButtonAction } from "@slack/bolt"
 
-import { ACTIONS } from "@/constants"
+import { ACTIONS, REPLY_EMOJI } from "@/constants"
 import { parseProvider, providerName } from "@/providers/types"
 import { startLink, unlink } from "@/services/linking"
 import { publishHome } from "@/services/slack/home"
@@ -35,7 +35,7 @@ export function registerAccountLinkHandlers(app: App): void {
       logger.info("Link button clicked", { slackUserId: body.user.id, provider, configured: !!url })
 
       const lines = url
-        ? [`<${url}|🔗 Connect your ${providerName(provider!)} account>`]
+        ? [`<${url}|${REPLY_EMOJI.LINK} Connect your ${providerName(provider!)} account>`]
         : [`Linking isn't configured for ${provider ? providerName(provider) : "that provider"} here.`]
 
       if (body.view?.type === "home") {
@@ -62,7 +62,7 @@ export function registerAccountLinkHandlers(app: App): void {
         await slackSender.postEphemeral({
           channel: channelId,
           user: body.user.id,
-          text: `❌ Failed to disconnect your ${providerName(provider)} account. Please try again.`,
+          text: `${REPLY_EMOJI.FAILED} Failed to disconnect your ${providerName(provider)} account. Please try again.`,
         })
       }
       return

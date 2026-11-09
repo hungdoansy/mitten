@@ -1,4 +1,4 @@
-import type { Emoji } from "@/constants"
+import type { ReactionName } from "@/constants"
 import type { PrEvent, PrRef, ProviderKind } from "@/providers/types"
 import type { SlackSender } from "@/services/mentions"
 
@@ -34,7 +34,7 @@ export type Notice =
   /** "Stopped tracking", with who stopped it. */
   | { kind: "untracked"; prs: UntrackedPr[]; actor: UntrackActor }
   /** The root message's state badge. */
-  | { kind: "reaction"; action: "add" | "remove"; messageTs: string; emoji: Emoji }
+  | { kind: "reaction"; action: "add" | "remove"; messageTs: string; emoji: ReactionName }
 
 /** A notice rendered as a message, as opposed to a reaction. */
 export type PostNotice = Exclude<Notice, { kind: "reaction" }>

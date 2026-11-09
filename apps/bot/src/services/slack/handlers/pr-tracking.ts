@@ -2,12 +2,13 @@ import type { App } from "@slack/bolt"
 import type { ConversationsInfoResponse, WebClient } from "@slack/web-api"
 
 import {
-  EMOJI,
+  REACTIONS,
   ACCESS_UNKNOWN_TEXT,
   CHANNEL_OFF_UNTRACK_TEXT,
   MAX_TRACKED_PER_MESSAGE,
   PERSON_OFF_UNTRACK_TEXT,
   SHORTCUTS,
+  REPLY_EMOJI,
 } from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { cacheService } from "@/services/cache"
@@ -59,7 +60,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
         await slackSender.postEphemeral({
           channel: shortcut.channel.id,
           user: shortcut.user.id,
-          text: "❌ No PR or MR links found in this message.",
+          text: `${REPLY_EMOJI.FAILED} No PR or MR links found in this message.`,
         })
         return
       }
@@ -94,7 +95,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
       await slackSender.postEphemeral({
         channel: shortcut.channel.id,
         user: shortcut.user.id,
-        text: "❌ Failed to track PRs. Please try again.",
+        text: `${REPLY_EMOJI.FAILED} Failed to track PRs. Please try again.`,
       })
     }
   })
@@ -135,7 +136,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
             ? CHANNEL_OFF_UNTRACK_TEXT
             : why === "person_off"
               ? PERSON_OFF_UNTRACK_TEXT
-              : "❌ No active PR tracking found for this message."
+              : `${REPLY_EMOJI.FAILED} No active PR tracking found for this message.`
         await slackSender.postEphemeral({ channel: shortcut.channel.id, user: shortcut.user.id, text })
       } else {
         await recordActivity(shortcut.user.id, "UNTRACKED", {
@@ -156,7 +157,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
       await slackSender.postEphemeral({
         channel: shortcut.channel.id,
         user: shortcut.user.id,
-        text: "❌ Failed to untrack PRs. Please try again.",
+        text: `${REPLY_EMOJI.FAILED} Failed to untrack PRs. Please try again.`,
       })
     }
   })
@@ -165,7 +166,7 @@ export function registerPrTrackingHandlers(app: App, isMittenBot: (botId: string
   app.event("reaction_added", async ({ event, client: reactionClient }) => {
     try {
       // Cheap filter: only care about :mitten: (PR tracking)
-      if (event.reaction !== EMOJI.TRACK) return
+      if (event.reaction !== REACTIONS.TRACK) return
 
       if (event.item.type !== "message") {
         logger.debug("[reaction_added] skip: item is not a message", { itemType: event.item.type })

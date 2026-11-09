@@ -16,7 +16,7 @@ import type { ParsedDelivery, PrEvent } from "@/providers/types"
 import { cacheService } from "@/services/cache"
 import type { OutboxJob } from "@/services/outbox/types"
 import { processDelivery } from "@/services/queue/processors"
-import { EMOJI } from "@/constants"
+import { REACTIONS } from "@/constants"
 
 const ref = {
   kind: "github" as const,
@@ -170,7 +170,7 @@ describe("processDelivery: the git stage queues neutral notices", () => {
     expect(ofKind("reaction")[0]!.notice).toEqual({
       kind: "reaction",
       action: "add",
-      emoji: EMOJI.MERGED,
+      emoji: REACTIONS.MERGED,
       messageTs: "0.1",
     })
   })
@@ -180,14 +180,14 @@ describe("processDelivery: the git stage queues neutral notices", () => {
 
     expect(enqueueNotice.mock.calls.map(([, delay]) => delay)).toEqual([3000, 3000, 3000, 3000, 3000, 3000])
     expect(ofKind("reaction").map((job) => job.notice)).toEqual(
-      Array(3).fill(expect.objectContaining({ action: "add", emoji: EMOJI.CLOSED }))
+      Array(3).fill(expect.objectContaining({ action: "add", emoji: REACTIONS.CLOSED }))
     )
   })
 
   it("takes the x badge off in every channel when a PR is reopened", async () => {
     await processDelivery("github", delivery({ type: "reopened", ref, actor: actor("carol") }), deps)
     expect(ofKind("reaction").map((job) => job.notice)).toEqual(
-      Array(3).fill(expect.objectContaining({ action: "remove", emoji: EMOJI.CLOSED }))
+      Array(3).fill(expect.objectContaining({ action: "remove", emoji: REACTIONS.CLOSED }))
     )
   })
 

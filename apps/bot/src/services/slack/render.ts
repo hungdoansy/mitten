@@ -1,3 +1,4 @@
+import { REPLY_EMOJI } from "@/constants"
 import type { PostNotice, UntrackActor, UntrackedPr } from "@/services/outbox/types"
 import { ackLine } from "@/services/slack/tracking-ack"
 import { type FormattedMessage, formatEvent, formatJoinNotice, nounFor, refLabel } from "@/utils/formatters"
@@ -22,7 +23,7 @@ export function renderNotice(notice: PostNotice): FormattedMessage {
       const prList = notice.lines.map(({ ref, title }) => ackLine(ref, title)).join("\n")
       return {
         text: "Now tracking",
-        blocks: [{ type: "section", text: { type: "mrkdwn", text: `✅ Now tracking:\n${prList}` } }],
+        blocks: [{ type: "section", text: { type: "mrkdwn", text: `${REPLY_EMOJI.DONE} Now tracking:\n${prList}` } }],
       }
     }
     case "untracked":
@@ -40,7 +41,10 @@ export function confirmationBlocks(prs: UntrackedPr[], actor: UntrackActor) {
   return [
     {
       type: "section",
-      text: { type: "mrkdwn", text: `🛑 Stopped tracking ${nounFor(prs.map((pr) => pr.kind))}:\n${prList}` },
+      text: {
+        type: "mrkdwn",
+        text: `${REPLY_EMOJI.STOPPED} Stopped tracking ${nounFor(prs.map((pr) => pr.kind))}:\n${prList}`,
+      },
     },
     { type: "context", elements: [{ type: "mrkdwn", text: by }] },
   ]
