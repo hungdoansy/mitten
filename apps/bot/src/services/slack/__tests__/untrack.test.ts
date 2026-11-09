@@ -68,7 +68,11 @@ describe("untrack", () => {
         channelId: "C1",
         threadTs: "100.1",
         key: expect.stringMatching(/^untracked:C1:100\.1:/),
-        notice: { kind: "untracked", prs: [{ url: tracking.url, repoPath: "acme/api", number: 7 }], actor: SLACK },
+        notice: {
+          kind: "untracked",
+          prs: [{ kind: "github", url: tracking.url, repoPath: "acme/api", number: 7 }],
+          actor: SLACK,
+        },
       }),
     ])
     expect(mockSender.post).not.toHaveBeenCalled()

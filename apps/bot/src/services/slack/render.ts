@@ -1,6 +1,6 @@
-import type { PostNotice, UntrackActor } from "@/services/outbox/types"
+import type { PostNotice, UntrackActor, UntrackedPr } from "@/services/outbox/types"
 import { ackLine } from "@/services/slack/tracking-ack"
-import { type FormattedMessage, formatEvent, formatJoinNotice } from "@/utils/formatters"
+import { type FormattedMessage, formatEvent, formatJoinNotice, nounFor, refLabel } from "@/utils/formatters"
 
 /**
  * How each outbox notice looks in Slack. The only place a channel or thread post is built: the
@@ -26,16 +26,22 @@ export function renderNotice(notice: PostNotice): FormattedMessage {
       }
     }
     case "untracked":
-      return { text: "Stopped tracking PRs", blocks: confirmationBlocks(notice.prs, notice.actor) }
+      return {
+        text: `Stopped tracking ${nounFor(notice.prs.map((pr) => pr.kind))}`,
+        blocks: confirmationBlocks(notice.prs, notice.actor),
+      }
   }
 }
 
 /** The untrack confirmation: the PRs the thread no longer follows, and who stopped them. */
-export function confirmationBlocks(prs: { url: string; repoPath: string; number: number }[], actor: UntrackActor) {
-  const prList = prs.map((pr) => `• <${pr.url}|${pr.repoPath}#${pr.number}>`).join("\n")
+export function confirmationBlocks(prs: UntrackedPr[], actor: UntrackActor) {
+  const prList = prs.map((pr) => `• <${pr.url}|${refLabel(pr)}>`).join("\n")
   const by = `Untracked by <@${actor.slackUserId}>${actor.source === "console" ? " from the admin console" : ""}`
   return [
-    { type: "section", text: { type: "mrkdwn", text: `🛑 Stopped tracking PRs:\n${prList}` } },
+    {
+      type: "section",
+      text: { type: "mrkdwn", text: `🛑 Stopped tracking ${nounFor(prs.map((pr) => pr.kind))}:\n${prList}` },
+    },
     { type: "context", elements: [{ type: "mrkdwn", text: by }] },
   ]
 }

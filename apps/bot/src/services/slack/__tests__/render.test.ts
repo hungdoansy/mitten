@@ -55,7 +55,7 @@ describe("renderNotice", () => {
   })
 
   it("says who untracked, and marks it when it came from the console", () => {
-    const prs = [{ url: ref.url, repoPath: ref.repoPath, number: ref.number }]
+    const prs = [{ kind: ref.kind, url: ref.url, repoPath: ref.repoPath, number: ref.number }]
     const slack = JSON.stringify(
       renderNotice({ kind: "untracked", prs, actor: { slackUserId: "U9", source: "slack" } }).blocks
     )
@@ -65,5 +65,18 @@ describe("renderNotice", () => {
     expect(slack).toContain("Untracked by <@U9>")
     expect(slack).not.toContain("admin console")
     expect(console).toContain("from the admin console")
+  })
+
+  it("calls GitLab MRs MRs, in the words and in each link's label", () => {
+    const mr = { kind: "gitlab" as const, url: "https://gitlab.com/g/p/-/merge_requests/1", repoPath: "g/p", number: 1 }
+    const one = renderNotice({ kind: "untracked", prs: [mr], actor: { slackUserId: "U9", source: "slack" } })
+    expect(one.text).toBe("Stopped tracking MR")
+    expect(JSON.stringify(one.blocks)).toContain("|g/p!1>")
+    const both = renderNotice({
+      kind: "untracked",
+      prs: [mr, { kind: ref.kind, url: ref.url, repoPath: ref.repoPath, number: ref.number }],
+      actor: { slackUserId: "U9", source: "slack" },
+    })
+    expect(both.text).toBe("Stopped tracking MRs and PRs")
   })
 })

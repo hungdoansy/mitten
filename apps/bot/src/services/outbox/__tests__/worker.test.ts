@@ -122,10 +122,10 @@ describe("deliverNotice: rendering each kind at send time", () => {
       "an untrack confirmation",
       {
         kind: "untracked",
-        prs: [{ url: ref.url, repoPath: "acme/api", number: 1 }],
+        prs: [{ kind: "github", url: ref.url, repoPath: "acme/api", number: 1 }],
         actor: { slackUserId: "U9", source: "console" },
       },
-      "Stopped tracking PRs",
+      "Stopped tracking PR",
     ],
   ])("posts %s in the thread as mitten", async (_label, notice, text) => {
     await deliverNotice(job(notice))

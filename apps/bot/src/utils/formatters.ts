@@ -22,13 +22,19 @@ export interface Mentions {
 }
 
 /** `acme/api#12` on GitHub, `group/sub/project!12` on GitLab — each host's own shorthand. */
-export function refLabel(ref: PrRef): string {
+export function refLabel(ref: Pick<PrRef, "kind" | "repoPath" | "number">): string {
   return `${ref.repoPath}${PROVIDERS[ref.kind].refSeparator}${ref.number}`
 }
 
 /** What each host calls the thing being reviewed. */
 export function noun(kind: ProviderKind): string {
   return PROVIDERS[kind].noun
+}
+
+/** What a list of PRs is called, in each host's word: `PR`, `MRs`, `PRs and MRs`. */
+export function nounFor(kinds: ProviderKind[]): string {
+  const plural = kinds.length === 1 ? "" : "s"
+  return [...new Set(kinds.map(noun))].map((word) => `${word}${plural}`).join(" and ")
 }
 
 /**

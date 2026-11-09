@@ -1,6 +1,9 @@
 import type { PrEvent, PrRef, ProviderKind } from "@/providers/types"
 import type { SlackSender } from "@/services/mentions"
 
+/** One PR an untrack stopped, as its confirmation lists it. */
+export type UntrackedPr = Pick<PrRef, "kind" | "url" | "repoPath" | "number">
+
 /**
  * What the outbox carries: what to say, never how Slack shows it. Producers (the git worker,
  * `untrack()`, the tracking handler) build notices; only the outbox worker renders them, through
@@ -28,7 +31,7 @@ export type Notice =
   /** "Now tracking", with each PR's title, or null when the host would not show it. */
   | { kind: "tracked"; lines: { ref: PrRef; title: string | null }[] }
   /** "Stopped tracking", with who stopped it. */
-  | { kind: "untracked"; prs: { url: string; repoPath: string; number: number }[]; actor: UntrackActor }
+  | { kind: "untracked"; prs: UntrackedPr[]; actor: UntrackActor }
   /** The root message's state badge. */
   | { kind: "reaction"; action: "add" | "remove"; messageTs: string; emoji: string }
 
