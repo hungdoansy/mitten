@@ -52,7 +52,8 @@ notes, commits, approvals and state events to confirm each webhook event on a tr
 - **Group access token** (Premium or Ultimate on gitlab.com; every tier on self-managed): in the
   group, **Settings → Access tokens → Add new token**. Role **Reporter**, scope **`read_api`**.
 - **Free tier on gitlab.com**: create a dedicated user, give it the Reporter role on each project,
-  and create a personal access token for it with the `read_api` scope.
+  and as that user create a personal access token with the `read_api` scope: **Edit profile →
+  Access → Personal access tokens → Generate token → Legacy token**.
 
 Put the token in `GITLAB_TOKEN`. `GITLAB_TOKEN` and `GITLAB_WEBHOOK_SECRET` together turn GitLab on.
 Set both or neither; one without the other stops boot.

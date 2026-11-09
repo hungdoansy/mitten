@@ -613,8 +613,8 @@ export default function SetupPage() {
                   </Item>
                   <Item>
                     gitlab.com Free: create a separate GitLab user for mitten, add it as <U>Reporter</U> to each
-                    project, then as that user, <U>Preferences</U> → <U>Access tokens</U> → <U>Add new token</U> with
-                    scope{" "}
+                    project, then as that user, <U>Edit profile</U> → <U>Access</U> → <U>Personal access tokens</U> →{" "}
+                    <U>Generate token</U> → <U>Legacy token</U>, with scope{" "}
                     <U>
                       <C>read_api</C>
                     </U>

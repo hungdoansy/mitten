@@ -245,8 +245,8 @@ merge requests.
      token**. Any name, an expiry date, role **Reporter**, scope **`read_api`** → **Create group
      access token**.
    - gitlab.com Free: create a separate GitLab user for mitten, add it as **Reporter** to each
-     project, then as that user, **Preferences** → **Access tokens** → **Add new token** with
-     scope **`read_api`**.
+     project, then as that user, **Edit profile** → **Access** → **Personal access tokens** →
+     **Generate token** → **Legacy token**, with scope **`read_api`**.
 
    Copy the token (it starts `glpat-`; GitLab shows it once). In `.env`:
 
