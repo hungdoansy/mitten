@@ -18,6 +18,9 @@ import { logger } from "@/utils/logger"
 
 const OAUTH_STATE_TTL_SECONDS = 600 // 10 minutes
 
+/** Written when a link starts and taken back once by its callback, so both read it from here. */
+const stateKey = (nonce: string) => `oauth_state:${nonce}`
+
 export type UnlinkResult = "revoked" | "already_disconnected" | "failed"
 
 export interface LinkedAccount {
@@ -50,7 +53,7 @@ export async function startLink(kind: ProviderKind, slackUserId: string): Promis
 
   const nonce = crypto.randomBytes(32).toString("hex")
   const stored = await redisService.set(
-    `oauth_state:${nonce}`,
+    stateKey(nonce),
     JSON.stringify({ slackUserId, provider: kind }),
     OAUTH_STATE_TTL_SECONDS
   )
@@ -65,7 +68,7 @@ export async function startLink(kind: ProviderKind, slackUserId: string): Promis
  * Redis outage throws, so the callback fails closed.
  */
 export async function consumeOAuthState(nonce: string, kind: ProviderKind): Promise<string | null> {
-  const raw = await redisService.getDelStrict(`oauth_state:${nonce}`)
+  const raw = await redisService.getDelStrict(stateKey(nonce))
   if (!raw) return null
   try {
     const state = JSON.parse(raw) as { slackUserId?: unknown; provider?: unknown }

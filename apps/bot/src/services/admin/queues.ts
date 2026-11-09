@@ -1,4 +1,4 @@
-import { BULL_PREFIX, CHANNEL_QUEUE_PREFIX, STATIC_QUEUES } from "@/constants/admin"
+import { BULL_PREFIX, CHANNEL_QUEUE_PREFIX, JOBS, STATIC_QUEUES } from "@/constants/admin"
 import { parseProvider, providerName } from "@/providers/types"
 import { redisService } from "@/services/redis"
 
@@ -109,13 +109,13 @@ export function summarizeJob(
   const str = (v: unknown) => (typeof v === "string" ? v : null)
 
   switch (name) {
-    case "deliver_notice":
+    case JOBS.DELIVER_NOTICE:
       return {
         summary: noticeSummary((data.notice ?? {}) as Record<string, unknown>),
         channelId: str(data.channelId),
         prUrl: str((data.delivery as Record<string, unknown> | undefined)?.prUrl),
       }
-    case "process_webhook": {
+    case JOBS.PROCESS_WEBHOOK: {
       const kind = parseProvider(str(inner.provider) ?? "")
       const summary = kind ? `Process a ${providerName(kind)} webhook` : "Process a webhook"
       return { summary, channelId: null, prUrl: null }

@@ -1,6 +1,6 @@
 import type { App, BlockAction, ButtonAction } from "@slack/bolt"
 
-import { ACTIONS, REPLY_EMOJI } from "@/constants"
+import { ACTIONS, REPLY_EMOJI, unlinkFailedText } from "@/constants"
 import { parseProvider, providerName } from "@/providers/types"
 import { startLink, unlink } from "@/services/linking"
 import { publishHome } from "@/services/slack/home"
@@ -62,7 +62,7 @@ export function registerAccountLinkHandlers(app: App): void {
         await slackSender.postEphemeral({
           channel: channelId,
           user: body.user.id,
-          text: `${REPLY_EMOJI.FAILED} Failed to disconnect your ${providerName(provider)} account. Please try again.`,
+          text: unlinkFailedText(providerName(provider)),
         })
       }
       return

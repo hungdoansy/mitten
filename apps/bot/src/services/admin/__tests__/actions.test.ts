@@ -14,7 +14,7 @@ jest.mock("@/services/slack/untrack", () => ({ untrack: (...args: unknown[]) => 
 jest.mock("@/utils/logger", () => ({ logger: { warn: jest.fn(), info: jest.fn(), error: jest.fn() } }))
 
 import type Queue from "bull"
-import { STALE_CHECK_KEY } from "@/constants/admin"
+import { STALE_CHECK_KEY, QUEUES } from "@/constants/admin"
 import { type AdminDeps, runAdminAction } from "@/services/admin/actions"
 
 function fakeQueue(jobs: Record<string, { state: string; retry: jest.Mock }>, failed: { retry: jest.Mock }[] = []) {
@@ -38,7 +38,7 @@ describe("retry_job", () => {
   it("retries a failed job", async () => {
     const retry = jest.fn()
     const result = await runAdminAction(
-      { type: "retry_job", queue: "webhook-processing", jobId: "9" },
+      { type: "retry_job", queue: QUEUES.WEBHOOKS, jobId: "9" },
       deps(fakeQueue({ "9": { state: "failed", retry } }))
     )
     expect(retry).toHaveBeenCalled()
@@ -48,7 +48,7 @@ describe("retry_job", () => {
   it("leaves a job alone once it is no longer failed", async () => {
     const retry = jest.fn()
     const result = await runAdminAction(
-      { type: "retry_job", queue: "webhook-processing", jobId: "9" },
+      { type: "retry_job", queue: QUEUES.WEBHOOKS, jobId: "9" },
       deps(fakeQueue({ "9": { state: "completed", retry } }))
     )
     expect(retry).not.toHaveBeenCalled()
@@ -56,10 +56,7 @@ describe("retry_job", () => {
   })
 
   it("says so when the job was cleaned up", async () => {
-    const result = await runAdminAction(
-      { type: "retry_job", queue: "webhook-processing", jobId: "9" },
-      deps(fakeQueue({}))
-    )
+    const result = await runAdminAction({ type: "retry_job", queue: QUEUES.WEBHOOKS, jobId: "9" }, deps(fakeQueue({})))
     expect(result.ok).toBe(false)
   })
 
@@ -72,10 +69,7 @@ describe("retry_job", () => {
 describe("retry_failed", () => {
   it("retries every failed job in the queue and counts them", async () => {
     const failed = [{ retry: jest.fn() }, { retry: jest.fn() }]
-    const result = await runAdminAction(
-      { type: "retry_failed", queue: "webhook-processing" },
-      deps(fakeQueue({}, failed))
-    )
+    const result = await runAdminAction({ type: "retry_failed", queue: QUEUES.WEBHOOKS }, deps(fakeQueue({}, failed)))
     expect(failed.every((job) => job.retry.mock.calls.length === 1)).toBe(true)
     expect(result.message).toBe("Queued 2 failed jobs again.")
   })

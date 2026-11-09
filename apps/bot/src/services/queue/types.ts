@@ -1,3 +1,4 @@
+import type { JOBS } from "@/constants/admin"
 import type { ProviderKind } from "@/providers/types"
 
 /**
@@ -5,7 +6,7 @@ import type { ProviderKind } from "@/providers/types"
  * adapter for `provider`, so the route stays provider-agnostic and fast.
  */
 export interface WebhookProcessingJob {
-  type: "process_webhook"
+  type: typeof JOBS.PROCESS_WEBHOOK
   data: {
     provider: ProviderKind
     headers: Record<string, string | undefined>

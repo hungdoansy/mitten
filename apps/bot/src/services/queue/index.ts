@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 
 import Queue from "bull"
 import { config } from "@/config"
-import { CHANNEL_QUEUE_PREFIX } from "@/constants/admin"
+import { CHANNEL_QUEUE_PREFIX, JOBS, QUEUES } from "@/constants/admin"
 import { adapterFor } from "@/providers/registry"
 import type { ProviderKind, RawRequest } from "@/providers/types"
 import { pauseService } from "@/services/pause"
@@ -49,11 +49,11 @@ export class QueueService {
   private readonly channelQueues = new Map<string, Queue.Queue<OutboxJob>>()
 
   private constructor() {
-    this.webhookQueue = openQueue("webhook-processing", { ...retried(), removeOnComplete: 100, removeOnFail: 50 })
-    this.cleanupQueue = openQueue("cleanup", { attempts: 1, removeOnComplete: 10, removeOnFail: 5 })
+    this.webhookQueue = openQueue(QUEUES.WEBHOOKS, { ...retried(), removeOnComplete: 100, removeOnFail: 50 })
+    this.cleanupQueue = openQueue(QUEUES.CLEANUP, { attempts: 1, removeOnComplete: 10, removeOnFail: 5 })
 
-    this.webhookQueue.process("process_webhook", config.queue.concurrency, (job) => this.handleWebhook(job.data))
-    this.cleanupQueue.process("cleanup", 1, async () => {
+    this.webhookQueue.process(JOBS.PROCESS_WEBHOOK, config.queue.concurrency, (job) => this.handleWebhook(job.data))
+    this.cleanupQueue.process(JOBS.CLEANUP, 1, async () => {
       // A failure propagates to Bull, whose `failed` listener logs it.
       await runCleanup([this.webhookQueue, ...this.channelQueues.values()])
       const prunedActivities = await pruneUserActivity()
@@ -79,7 +79,7 @@ export class QueueService {
       removeOnComplete: 50,
       removeOnFail: 25,
     })
-    outbox.process("deliver_notice", 1, async (job) => deliverNotice(job.data))
+    outbox.process(JOBS.DELIVER_NOTICE, 1, async (job) => deliverNotice(job.data))
     for (const retired of RETIRED_CHANNEL_JOBS) {
       outbox.process(retired, 1, async () => {
         logger.warn("Dropped a job queued in a format this version no longer sends", { channelId, jobName: retired })
@@ -173,13 +173,13 @@ export class QueueService {
 
   public async addWebhookJob(provider: ProviderKind, req: RawRequest): Promise<void> {
     const job: WebhookProcessingJob = {
-      type: "process_webhook",
+      type: JOBS.PROCESS_WEBHOOK,
       data: { provider, headers: req.headers, rawBody: req.rawBody.toString("base64"), timestamp: Date.now() },
     }
     // A redelivery carries the same body, so the body hash dedupes it the way the provider's
     // delivery id used to — without the route having to know which header holds that id.
     const bodyHash = createHash("sha256").update(req.rawBody).digest("hex")
-    await this.webhookQueue.add("process_webhook", job, { jobId: `${provider}:${bodyHash}` })
+    await this.webhookQueue.add(JOBS.PROCESS_WEBHOOK, job, { jobId: `${provider}:${bodyHash}` })
   }
 
   /**
@@ -188,12 +188,12 @@ export class QueueService {
    */
   public async enqueueNotice(job: OutboxJob, extraDelayMs = 0): Promise<void> {
     const delay = (await this.backlogDelay(job.channelId)) + extraDelayMs
-    await this.getChannelQueue(job.channelId).add("deliver_notice", job, { delay, jobId: job.key })
+    await this.getChannelQueue(job.channelId).add(JOBS.DELIVER_NOTICE, job, { delay, jobId: job.key })
     logger.info("Notice queued", { channelId: job.channelId, noticeKind: job.notice.kind, delay })
   }
 
   public async addCleanupJob(): Promise<void> {
-    await this.cleanupQueue.add("cleanup", {}, { repeat: { cron: DAILY_AT_2AM } })
+    await this.cleanupQueue.add(JOBS.CLEANUP, {}, { repeat: { cron: DAILY_AT_2AM } })
   }
 
   /** Every channel outbox holds its own Redis connections, so shutdown closes those too. */

@@ -30,6 +30,7 @@ jest.mock("@/utils/logger", () => ({
 import { config } from "@/config"
 import type { OutboxJob } from "@/services/outbox/types"
 import { queueService } from "@/services/queue"
+import { JOBS } from "@/constants/admin"
 
 const job = (over: Partial<OutboxJob> = {}): OutboxJob => ({
   key: "untracked:C1:1.1:abc:5",
@@ -52,7 +53,7 @@ describe("queueService.enqueueNotice", () => {
   it("puts the notice in its channel's outbox under its key, so the same notice queued twice is one job", async () => {
     await queueService.enqueueNotice(job())
     const outbox = mockQueues.get("slack-channel-C1")!
-    expect(outbox.added).toEqual([{ name: "deliver_notice", data: job(), opts: { delay: 0, jobId: job().key } }])
+    expect(outbox.added).toEqual([{ name: JOBS.DELIVER_NOTICE, data: job(), opts: { delay: 0, jobId: job().key } }])
   })
 
   it("spaces a notice behind everything already waiting or delayed in that channel, plus any extra delay", async () => {
@@ -74,7 +75,7 @@ describe("queueService.enqueueNotice", () => {
 describe("a channel outbox's processors", () => {
   it("hands each notice to the outbox worker", async () => {
     await queueService.enqueueNotice(job())
-    await mockQueues.get("slack-channel-C1")!.processors.get("deliver_notice")!({ data: job() })
+    await mockQueues.get("slack-channel-C1")!.processors.get(JOBS.DELIVER_NOTICE)!({ data: job() })
     expect(mockDeliverNotice).toHaveBeenCalledWith(job())
   })
 

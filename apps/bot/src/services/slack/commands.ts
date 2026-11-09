@@ -1,6 +1,13 @@
 import type { WebClient } from "@slack/web-api"
 
-import { CHANNEL_OFF_UNTRACK_TEXT, COMMANDS, REACTIONS, PERSON_OFF_UNTRACK_TEXT, REPLY_EMOJI } from "@/constants"
+import {
+  CHANNEL_OFF_UNTRACK_TEXT,
+  COMMANDS,
+  REACTIONS,
+  PERSON_OFF_UNTRACK_TEXT,
+  REPLY_EMOJI,
+  unlinkFailedText,
+} from "@/constants"
 import { prismaClient } from "@/database/prisma"
 import { enabledAdapters } from "@/providers/registry"
 import { parseProvider, providerName } from "@/providers/types"
@@ -121,8 +128,7 @@ async function runUnlink(inv: Invocation): Promise<CommandReply> {
   if (!provider || !linkableProviders().includes(provider)) return cannotLink("unlink", inv.args[1])
   const name = providerName(provider)
   const result = await unlink(provider, inv.slackUserId)
-  if (result === "failed")
-    return { text: `${REPLY_EMOJI.FAILED} Failed to disconnect your ${name} account. Please try again.` }
+  if (result === "failed") return { text: unlinkFailedText(name) }
   return { text: `Your ${name} account is disconnected.` }
 }
 
