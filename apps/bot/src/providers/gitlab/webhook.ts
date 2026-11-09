@@ -52,15 +52,40 @@ function hostOf(url: unknown): string | undefined {
   }
 }
 
-/** Approval and unapproval actions as review states (GitLab has no "request changes" in v1). */
-const REVIEW_ACTIONS: Record<string, "approved" | "unapproved"> = { approval: "approved", unapproval: "unapproved" }
+/**
+ * Approval actions as review states. GitLab sends `approval` or `unapproval` when the MR's overall
+ * status stays the same, and `approved` or `unapproved` instead when one person's approval flips it:
+ * on an MR that needs one approval, approving sends only `approved`.
+ */
+const REVIEW_ACTIONS: Record<string, "approved" | "unapproved"> = {
+  approval: "approved",
+  approved: "approved",
+  unapproval: "unapproved",
+  unapproved: "unapproved",
+}
+
+/**
+ * Whether this update is the actor submitting a review that requests changes. GitLab has no action
+ * for it: the update's `changes.reviewers` moves the reviewer to `requested_changes`, and the
+ * review's text follows as its own note. Deliveries write the change as `{ previous, current }`,
+ * GitLab's docs as `[previous, current]`. Asking again while already in that state changes
+ * nothing, so it posts nothing. Approvals are left to their own actions.
+ */
+function requestsChanges(payload: any, actor: Actor): boolean {
+  const change = payload.changes?.reviewers
+  const [before, after] = Array.isArray(change) ? change : [change?.previous, change?.current]
+  const stateOf = (list: unknown) =>
+    Array.isArray(list) ? list.find((r: any) => String(r?.id ?? "") === actor.providerUserId)?.state : undefined
+  return stateOf(after) === "requested_changes" && stateOf(before) !== "requested_changes"
+}
 
 function mergeRequestEvents(payload: any, ref: PrRef, actor: Actor): PrEvent[] {
   const attrs = payload.object_attributes ?? {}
   switch (attrs.action) {
     case "update": {
-      // Only an update that moved the source branch is a push; title, label and reviewer edits
-      // arrive as `update` too, without `oldrev`.
+      if (requestsChanges(payload, actor)) return [{ type: "reviewed", ref, actor, state: "changes_requested" }]
+      // Only an update that moved the source branch is a push; title, label and other reviewer
+      // edits arrive as `update` too, without `oldrev`.
       if (!attrs.oldrev) return []
       const headSha: string = attrs.last_commit?.id ?? ""
       const webUrl: unknown = payload.project?.web_url
@@ -83,13 +108,15 @@ function mergeRequestEvents(payload: any, ref: PrRef, actor: Actor): PrEvent[] {
     case "reopen":
       return [{ type: "reopened", ref, actor }]
     case "approval":
+    case "approved":
     case "unapproval":
+    case "unapproved":
       // "Reset approvals on push" fires these with `system: true` on every push; that is the
       // push's side effect, not someone withdrawing a review.
       if (attrs.system === true) return []
       return [{ type: "reviewed", ref, actor, state: REVIEW_ACTIONS[attrs.action]! }]
     default:
-      // open, approved, unapproved (the MR-level status changes) and everything else.
+      // open and everything else.
       return []
   }
 }

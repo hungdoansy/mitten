@@ -101,14 +101,16 @@ const cases: AdapterCase[] = [
         "mr-unapproval.json",
         [{ type: "reviewed", repoPath: "flightjs/flight-management", number: 16, actor: "agarcia" }],
       ],
+      [
+        "mr-approved.json",
+        [{ type: "reviewed", repoPath: "flightjs/flight-management", number: 16, actor: "agarcia" }],
+      ],
+      [
+        "mr-update-request-changes.json",
+        [{ type: "reviewed", repoPath: "flightjs/flight-management", number: 16, actor: "agarcia" }],
+      ],
     ],
-    ignored: [
-      "mr-open.json",
-      "mr-update-title.json",
-      "mr-approved.json",
-      "mr-unapproval-system.json",
-      "note-issue.json",
-    ],
+    ignored: ["mr-open.json", "mr-update-title.json", "mr-unapproval-system.json", "note-issue.json"],
     bots: [],
     link: {
       text: "please review http://gitlab.example.com/platform/backend/api/-/merge_requests/12",

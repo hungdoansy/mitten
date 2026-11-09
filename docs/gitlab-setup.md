@@ -37,6 +37,7 @@ leaks.
 | Merge request: new commits pushed | pushed |
 | Merge request: merged, closed, reopened | merged, closed, reopened |
 | Merge request: approved, approval revoked | approved, removed approval |
+| Merge request: a review submitted with **Request changes** | requested changes; the review's text posts as its own comment |
 | Comment on a merge request | commented, with the file path for a diff comment |
 
 Opening an MR posts nothing, and neither do system notes. Comments, approvals and pushes from bot

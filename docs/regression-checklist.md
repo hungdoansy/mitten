@@ -34,6 +34,8 @@ row is described in [pr-tracking.md](pr-tracking.md) and [console.md](console.md
 - [ ] Push commits → who pushed.
 - [ ] Approve → ✅ approved; request changes → ✏️; review with only comments → 💬, review text in a gray box.
 - [ ] GitLab: revoke an approval → removed approval.
+- [ ] GitLab: approve an MR that needs one approval (GitLab sends `approved`, not `approval`) → ✅ approved.
+- [ ] GitLab: submit a review with **Request changes** → ✏️ requested changes, then the review's text as a comment. Requesting changes again without another state in between posts only the comment.
 - [ ] Conversation comment and inline comment → comment text and a **View** link.
 - [ ] In a thread tracking several PRs → the link reads `View owner/repo#N`.
 - [ ] Merge → 🎉 merged, `:pr-merged:` on the original message.

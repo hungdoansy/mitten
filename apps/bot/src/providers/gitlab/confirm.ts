@@ -18,7 +18,8 @@ import { logger } from "@/utils/logger"
  *   often moved on by the time the event is read: closed and reopened to rerun a pipeline);
  * - a push: the pushed commit must be on the MR, and the compare link is rebuilt on its project;
  * - an approval or revoke: the person must approve now (or not), or a system note must record
- *   them doing it (a later push may have reset approvals).
+ *   them doing it (a later push may have reset approvals);
+ * - a request for changes: the person must be a reviewer whose state is `requested_changes`.
  *
  * Left unconfirmed: who pushed, which no API answers for an MR push.
  *
@@ -102,6 +103,15 @@ export async function confirmGitlabEvent(cfg: GitlabApiConfig, event: PrEvent): 
       return { ...rest, ref, ...(range ? { compareUrl: `${projectUrl}/-/compare/${range}` } : {}) }
     }
     case "reviewed": {
+      if (event.state === "changes_requested") {
+        const reviewers = await read(`${mrPath}/reviewers`)
+        if (reviewers === undefined) return unchecked()
+        const reviewer = (Array.isArray(reviewers) ? reviewers : []).find(
+          (r: any) => String(r?.user?.id ?? "") === event.actor.providerUserId
+        )
+        if (reviewer?.state !== "requested_changes") return refuted("the actor is not requesting changes")
+        return { ...event, ref, actor: actorOf(reviewer.user) ?? event.actor }
+      }
       const approvals = await read(`${mrPath}/approvals`)
       if (approvals === undefined) return unchecked()
       const approvers: any[] = Array.isArray(approvals?.approved_by) ? approvals.approved_by : []

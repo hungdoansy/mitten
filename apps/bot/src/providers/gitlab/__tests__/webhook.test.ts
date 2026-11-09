@@ -53,6 +53,25 @@ describe("parseGitlabWebhook — Merge Request Hook", () => {
     expect(events("mr-update-title.json")).toEqual([])
   })
 
+  it("maps a submitted review that requests changes to reviewed/changes_requested", () => {
+    const expected = [{ type: "reviewed", ref: MR_REF, actor: MR_ACTOR, state: "changes_requested" }]
+    expect(events("mr-update-request-changes.json")).toEqual(expected)
+    // Deliveries write the transition as { previous, current }, the docs as [previous, current].
+    const payload = fixture("mr-update-request-changes.json")
+    const [previous, current] = payload.changes.reviewers
+    payload.changes.reviewers = { previous, current }
+    expect(parseGitlabWebhook(request(payload), MR_HOST).events).toEqual(expected)
+  })
+
+  it("posts nothing when the reviewer already requested changes, or someone else did", () => {
+    const again = fixture("mr-update-request-changes.json")
+    again.changes.reviewers[0][0].state = "requested_changes"
+    expect(parseGitlabWebhook(request(again), MR_HOST).events).toEqual([])
+    const other = fixture("mr-update-request-changes.json")
+    for (const list of other.changes.reviewers) list[0].id = 99
+    expect(parseGitlabWebhook(request(other), MR_HOST).events).toEqual([])
+  })
+
   it.each([
     ["mr-merge.json", "merged"],
     ["mr-close.json", "closed"],
@@ -63,16 +82,25 @@ describe("parseGitlabWebhook — Merge Request Hook", () => {
 
   it.each([
     ["mr-approval.json", "approved"],
+    ["mr-approved.json", "approved"],
     ["mr-unapproval.json", "unapproved"],
   ])("maps a user's %s to reviewed/%s", (name, state) => {
     expect(events(name)).toEqual([{ type: "reviewed", ref: MR_REF, actor: MR_ACTOR, state }])
+  })
+
+  it("maps the unapproved that replaces unapproval when a revoke flips the MR's status", () => {
+    const payload = fixture("mr-unapproval.json")
+    payload.object_attributes.action = "unapproved"
+    expect(parseGitlabWebhook(request(payload), MR_HOST).events).toEqual([
+      { type: "reviewed", ref: MR_REF, actor: MR_ACTOR, state: "unapproved" },
+    ])
   })
 
   it("drops a system approval reset caused by a push", () => {
     expect(events("mr-unapproval-system.json")).toEqual([])
   })
 
-  it.each(["mr-open.json", "mr-approved.json"])("drops %s", (name) => {
+  it.each(["mr-open.json"])("drops %s", (name) => {
     expect(events(name)).toEqual([])
   })
 })

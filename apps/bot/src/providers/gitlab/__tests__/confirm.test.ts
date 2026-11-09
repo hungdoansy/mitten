@@ -132,6 +132,24 @@ describe("confirmGitlabEvent", () => {
     await expect(confirmGitlabEvent(cfg, review(mallory, "approved"))).resolves.not.toBeNull()
   })
 
+  it("confirms a request for changes only from a reviewer in that state", async () => {
+    const asks = (actor: typeof bea): PrEvent => ({ type: "reviewed", ref, actor, state: "changes_requested" })
+    serve({
+      "": mr(),
+      "/reviewers": reply(200, [
+        { user: { id: 3, username: "bea" }, state: "requested_changes" },
+        { user: { id: 66, username: "mallory" }, state: "approved" },
+      ]),
+    })
+    await expect(confirmGitlabEvent(cfg, asks(bea))).resolves.toEqual({
+      type: "reviewed",
+      ref,
+      actor: bea,
+      state: "changes_requested",
+    })
+    await expect(confirmGitlabEvent(cfg, asks(mallory))).resolves.toBeNull()
+  })
+
   it("posts unconfirmed when the token cannot read the MR", async () => {
     for (const status of [401, 403, 404]) {
       serve({ "": reply(status) })

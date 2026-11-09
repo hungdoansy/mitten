@@ -44,6 +44,7 @@ Home tab says whether you can track. You can always stop tracking PRs you starte
 | New commits pushed | who pushed |
 | A review: approved, changes requested, or a review comment | the verdict (✅ approved, ✏️ requested changes, 💬 reviewed), and any review text in a gray box |
 | GitLab approval revoked | removed approval |
+| GitLab review submitted with **Request changes** | ✏️ requested changes; the review's text follows as its own comment |
 | A comment, inline or on the conversation | the comment and a **View** link; in a thread tracking several PRs the link names the PR (`View acme/app#12`). A code block starts with a `> ts` line naming its language, or `> suggestion` for a review suggestion |
 | Merged | 🎉 merged, and `:pr-merged:` on the original message |
 | Closed | 🔒 closed, and `:x:` on the original message |
