@@ -682,8 +682,9 @@ export default function SetupPage() {
                   <U>
                     GitLab, <C>GITLAB_CLIENT_ID</C> and <C>GITLAB_CLIENT_SECRET</C>
                   </U>
-                  : in the group, <U>Settings</U> → <U>Applications</U> → <U>Add new application</U>. Any name,{" "}
-                  <U>Redirect URI</U> <C>https://YOUR_HOST/auth/gitlab/callback</C>, <U>Confidential</U> checked, scope{" "}
+                  : in the group, <U>Settings</U> → <U>Applications</U> (or, with no group, your user settings →{" "}
+                  <U>Access</U> → <U>Applications</U>) → <U>Add new application</U>. Any name, <U>Redirect URI</U>{" "}
+                  <C>https://YOUR_HOST/auth/gitlab/callback</C>, <U>Confidential</U> checked, scope{" "}
                   <U>
                     <C>read_user</C>
                   </U>{" "}

@@ -290,7 +290,8 @@ mitten works without it, and you can add it later. Skip to step 7 to leave it of
    ```
 
 3. **GitLab, `GITLAB_CLIENT_ID` and `GITLAB_CLIENT_SECRET`**: in the group, **Settings** →
-   **Applications** → **Add new application**. Any name, **Redirect URI**
+   **Applications** (or, with no group, your user settings → **Access** → **Applications**) →
+   **Add new application**. Any name, **Redirect URI**
    `https://YOUR_HOST/auth/gitlab/callback`, **Confidential** checked, scope **`read_user`** only
    → **Save application**. Copy the **Application ID** and the **Secret**. In `.env`:
 

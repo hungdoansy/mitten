@@ -68,8 +68,8 @@ for each). The same goes for a project the token cannot see. Rotate it before th
 Linking lets mitten turn a GitLab username into a Slack `@mention`. Each person links themselves with
 `/mitten link gitlab`.
 
-1. Create an OAuth application: in the group, **Settings → Applications** (or under your user's
-   **Preferences → Applications**, or, on self-managed, **Admin → Applications**).
+1. Create an OAuth application: in the group, **Settings → Applications** (or in your user
+   settings, **Access → Applications**, or, on self-managed, **Admin → Applications**).
 2. **Redirect URI**: `BASE_URL/auth/gitlab/callback`, e.g. `https://mitten.example.com/auth/gitlab/callback`.
 3. **Confidential**: on. **Scopes**: `read_user` only.
 4. Copy the **Application ID** into `GITLAB_CLIENT_ID` and the **Secret** into `GITLAB_CLIENT_SECRET`.
