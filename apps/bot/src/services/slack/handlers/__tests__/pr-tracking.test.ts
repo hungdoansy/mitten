@@ -1,6 +1,7 @@
 jest.mock("@/services/slack", () => ({ slackService: { getBotUserId: () => "U_BOT" } }))
 jest.mock("@/database/prisma", () => ({ prismaClient: {} }))
 jest.mock("@/services/cache", () => ({ cacheService: {} }))
+jest.mock("@/services/outbox", () => ({ enqueueNotice: jest.fn() }))
 const mockOnMessageDeleted = jest.fn()
 jest.mock("@/services/slack/untrack", () => ({ untrack: jest.fn() }))
 jest.mock("@/services/trackings", () => ({

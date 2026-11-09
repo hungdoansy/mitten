@@ -17,6 +17,13 @@ paths:
 - `apps/bot/jest.setup.cjs` fills in dummy values for the env vars `@/config` validates on import,
   so anything that imports config can load. When config starts requiring a new var, add it there.
   A test that needs real behavior mocks the service, not the env.
+- `jest.setup.cjs` also stands in for `bull` and `ioredis`, so no test opens a real connection. A
+  real one never closes, and with no Redis, as in CI, ioredis retries forever: Jest never exits
+  and the CI job runs to its 15-minute timeout. Loading Bull fails the test file; a Redis command
+  rejects with "This test reached the real Redis". Mock the service in the test (`@/services/outbox`,
+  `@/services/slack-users`); a test of the queue or Redis layer mocks `bull` or `ioredis` itself.
+  Local runs spread tests over worker processes that are killed at the end, which hides a leak;
+  `jest --runInBand` shows it.
 
 ## What to test
 

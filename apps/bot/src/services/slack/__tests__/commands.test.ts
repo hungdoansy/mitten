@@ -4,6 +4,7 @@ const mockPrisma = {
 }
 jest.mock("@/database/prisma", () => ({ prismaClient: mockPrisma }))
 jest.mock("@/services/cache", () => ({ cacheService: { onPRTrackingChanged: jest.fn() } }))
+jest.mock("@/services/outbox", () => ({ enqueueNotice: jest.fn() }))
 const mockLinking = {
   startLink: jest.fn(),
   unlink: jest.fn(),

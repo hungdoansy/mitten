@@ -3,6 +3,8 @@ jest.mock("@/services/slack/sender", () => ({ slackSender: mockSender }))
 jest.mock("@/services/slack", () => ({ slackService: { getBotUserId: () => "U_BOT" } }))
 jest.mock("@/database/prisma", () => ({ prismaClient: {} }))
 jest.mock("@/services/cache", () => ({ cacheService: {} }))
+jest.mock("@/services/outbox", () => ({ enqueueNotice: jest.fn() }))
+jest.mock("@/services/slack-users", () => ({ noteUser: jest.fn(async () => {}), recordActivity: jest.fn() }))
 jest.mock("@/services/linking", () => ({}))
 jest.mock("@/utils/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
