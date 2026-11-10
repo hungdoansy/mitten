@@ -3,7 +3,7 @@ import type { ChatPostMessageArguments } from "@slack/web-api"
 import { cacheService } from "@/services/cache"
 import { isChannelOn, touchChannel } from "@/services/channels"
 import { type DeliveryRecord, recordDelivery } from "@/services/deliveries"
-import type { Notice, OutboxJob, PostNotice } from "@/services/outbox/types"
+import { NOTICE_KIND, REACTION_ACTION, type Notice, type OutboxJob, type PostNotice } from "@/services/outbox/types"
 import { pauseService } from "@/services/pause"
 import { rateLimiterService } from "@/services/rate-limiter"
 import { renderNotice } from "@/services/slack/render"
@@ -61,7 +61,7 @@ export async function deliverNotice(job: OutboxJob): Promise<void> {
     })
     return
   }
-  if (job.notice.kind === "reaction") return setReaction(job, job.notice)
+  if (job.notice.kind === NOTICE_KIND.REACTION) return setReaction(job, job.notice)
   return postNotice(job, job.notice)
 }
 
@@ -88,7 +88,7 @@ async function missedThread(
 
 /** Writes a git event's timeline row; other notices have none. */
 async function record(job: OutboxJob, outcome: DeliveryRecord["outcome"]): Promise<void> {
-  if (!job.delivery || job.notice.kind !== "event") return
+  if (!job.delivery || job.notice.kind !== NOTICE_KIND.EVENT) return
   const { provider, deliveryId, providerEventId, trackingId } = job.delivery
   await recordDelivery({
     provider,
@@ -206,12 +206,15 @@ const ALREADY_IN_STATE: ReadonlySet<string> = new Set(["already_reacted", "no_re
  * workspace that never uploaded the custom emoji (`invalid_name`): retrying cannot upload it, and
  * the thread already says what happened.
  */
-async function setReaction(job: OutboxJob, notice: Extract<Notice, { kind: "reaction" }>): Promise<void> {
+async function setReaction(
+  job: OutboxJob,
+  notice: Extract<Notice, { kind: typeof NOTICE_KIND.REACTION }>
+): Promise<void> {
   const { channelId } = job
   const { action, messageTs, emoji } = notice
   try {
     await respectChannelRateLimit(channelId, job.key)
-    if (action === "add") await slackSender.addReaction(channelId, messageTs, emoji)
+    if (action === REACTION_ACTION.ADD) await slackSender.addReaction(channelId, messageTs, emoji)
     else await slackSender.removeReaction(channelId, messageTs, emoji)
     logger.info("Reaction set", { channelId, messageTs, emoji, action })
   } catch (error) {

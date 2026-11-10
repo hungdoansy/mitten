@@ -57,6 +57,7 @@ jest.mock("@/providers/registry", () => {
 import type { WebClient } from "@slack/web-api"
 
 import { handleReviewMessage } from "@/services/slack/handlers/pr-tracking"
+import { NOTICE_KIND } from "@/services/outbox/types"
 
 const postMessage = jest.fn()
 const mockClient = {
@@ -190,7 +191,7 @@ describe("handleReviewMessage", () => {
     mockGetPr.mockResolvedValue({ title: "Fix login" })
     await handleReviewMessage(message("review https://github.com/acme/api/pull/12"), mockClient)
     expect(ack().notice).toEqual({
-      kind: "tracked",
+      kind: NOTICE_KIND.TRACKED,
       lines: [{ ref: expect.objectContaining({ repoPath: "acme/api", number: 12 }), title: "Fix login" }],
     })
     expect(ack().key).toMatch(/^tracked:C1:100\.1:/)

@@ -1,6 +1,7 @@
 import { BULL_PREFIX, CHANNEL_QUEUE_PREFIX, JOBS, STATIC_QUEUES } from "@/constants/admin"
 import { parseProvider, providerName } from "@/providers/types"
 import { redisService } from "@/services/redis"
+import { NOTICE_KIND, REACTION_ACTION } from "@/services/outbox/types"
 
 /**
  * The bot's Bull queues as the console's Health page shows them, read straight from Redis.
@@ -85,16 +86,16 @@ type JobData = { data?: Record<string, unknown> } & Record<string, unknown>
 function noticeSummary(notice: Record<string, unknown>): string {
   const str = (v: unknown) => (typeof v === "string" ? v : null)
   switch (notice.kind) {
-    case "event":
+    case NOTICE_KIND.EVENT:
       return `Post "${str((notice.event as Record<string, unknown> | undefined)?.type) ?? "update"}" to a thread`
-    case "joined":
+    case NOTICE_KIND.JOINED:
       return "Announce someone joining a thread"
-    case "tracked":
+    case NOTICE_KIND.TRACKED:
       return 'Post "Now tracking" in a thread'
-    case "untracked":
+    case NOTICE_KIND.UNTRACKED:
       return "Confirm an untrack in a thread"
-    case "reaction":
-      return `${notice.action === "remove" ? "Remove" : "Add"} :${str(notice.emoji) ?? "?"}: on a root message`
+    case NOTICE_KIND.REACTION:
+      return `${notice.action === REACTION_ACTION.REMOVE ? "Remove" : "Add"} :${str(notice.emoji) ?? "?"}: on a root message`
     default:
       return "Post to a thread"
   }

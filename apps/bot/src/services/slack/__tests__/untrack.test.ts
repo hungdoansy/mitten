@@ -10,6 +10,7 @@ jest.mock("@/utils/logger", () => ({
 }))
 
 import { untrack } from "@/services/slack/untrack"
+import { NOTICE_KIND } from "@/services/outbox/types"
 
 const queued = () => mockEnqueueNotice.mock.calls.map(([job]) => job)
 
@@ -69,7 +70,7 @@ describe("untrack", () => {
         threadTs: "100.1",
         key: expect.stringMatching(/^untracked:C1:100\.1:/),
         notice: {
-          kind: "untracked",
+          kind: NOTICE_KIND.UNTRACKED,
           prs: [{ kind: "github", url: tracking.url, repoPath: "acme/api", number: 7 }],
           actor: SLACK,
         },

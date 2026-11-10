@@ -1,6 +1,6 @@
 import { enqueueNotice } from "@/services/outbox"
 import { untrackedKey } from "@/services/outbox/keys"
-import type { UntrackActor } from "@/services/outbox/types"
+import { NOTICE_KIND, type UntrackActor } from "@/services/outbox/types"
 import { providerKind } from "@/providers/types"
 import { type UntrackScope, stopTrackings, trackingWhere } from "@/services/trackings"
 import { logger } from "@/utils/logger"
@@ -45,7 +45,7 @@ export async function untrack(scope: UntrackScope, actor: UntrackActor): Promise
         channelId,
         ...(threadTs && { threadTs }),
         notice: {
-          kind: "untracked",
+          kind: NOTICE_KIND.UNTRACKED,
           prs: prs.map(({ provider, url, repoPath, number }) => ({
             kind: providerKind(provider),
             url,

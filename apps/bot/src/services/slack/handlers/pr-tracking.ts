@@ -28,6 +28,7 @@ import { unconfiguredHostHint } from "@/services/slack/tracking-ack"
 import { logger } from "@/utils/logger"
 import { asksForReview, isProcessableMessageSubtype, selectUntrackedRefs } from "@/utils/slack"
 import { findUnconfiguredPrHosts } from "@/utils/unconfigured-hosts"
+import { NOTICE_KIND } from "@/services/outbox/types"
 
 type Channel = NonNullable<ConversationsInfoResponse["channel"]>
 
@@ -612,7 +613,10 @@ export async function handleReviewMessage(message: any, client: WebClient): Prom
       ),
       channelId: message.channel,
       threadTs: anchorTs,
-      notice: { kind: "tracked", lines: newRefs.map((ref, i) => ({ ref, title: snapshots[i]?.title ?? null })) },
+      notice: {
+        kind: NOTICE_KIND.TRACKED,
+        lines: newRefs.map((ref, i) => ({ ref, title: snapshots[i]?.title ?? null })),
+      },
     })
   } catch (error) {
     logger.error("[handleReviewMessage] could not queue the tracking confirmation", {

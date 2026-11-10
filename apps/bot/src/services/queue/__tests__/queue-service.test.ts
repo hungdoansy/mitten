@@ -28,7 +28,7 @@ jest.mock("@/utils/logger", () => ({
 }))
 
 import { config } from "@/config"
-import type { OutboxJob } from "@/services/outbox/types"
+import { NOTICE_KIND, type OutboxJob } from "@/services/outbox/types"
 import { queueService } from "@/services/queue"
 import { JOBS } from "@/constants/admin"
 
@@ -36,7 +36,7 @@ const job = (over: Partial<OutboxJob> = {}): OutboxJob => ({
   key: "untracked:C1:1.1:abc:5",
   channelId: "C1",
   threadTs: "1.1",
-  notice: { kind: "joined", mention: "<@U1>" },
+  notice: { kind: NOTICE_KIND.JOINED, mention: "<@U1>" },
   ...over,
 })
 

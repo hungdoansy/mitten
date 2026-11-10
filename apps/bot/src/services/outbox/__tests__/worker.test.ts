@@ -39,7 +39,7 @@ jest.mock("@/utils/logger", () => ({
 
 import type { PrEvent } from "@/providers/types"
 import { cacheService } from "@/services/cache"
-import type { Notice, OutboxJob } from "@/services/outbox/types"
+import { NOTICE_KIND, REACTION_ACTION, type Notice, type OutboxJob, type ReactionAction } from "@/services/outbox/types"
 import { deliverNotice } from "@/services/outbox/worker"
 import { rateLimiterService } from "@/services/rate-limiter"
 import { REACTIONS, type ReactionName, EVENT_EMOJI } from "@/constants"
@@ -72,7 +72,7 @@ const eventJob = (over: Partial<OutboxJob> = {}): OutboxJob => ({
   key: "github:d1:C1:7",
   channelId: "C1",
   threadTs: "5.5",
-  notice: { kind: "event", event: comment, mentions: { actor: "<@U1>" }, sharedThread: false },
+  notice: { kind: NOTICE_KIND.EVENT, event: comment, mentions: { actor: "<@U1>" }, sharedThread: false },
   delivery: { provider: "github", deliveryId: "d1", providerEventId: "42", trackingId: 7, prUrl: ref.url },
   ...over,
 })
@@ -95,7 +95,7 @@ beforeEach(() => {
 describe("deliverNotice: rendering each kind at send time", () => {
   it("renders a git event into the thread, as the actor when they are linked", async () => {
     const linked = eventJob()
-    if (linked.notice.kind === "event")
+    if (linked.notice.kind === NOTICE_KIND.EVENT)
       linked.notice.mentions.sender = { username: "alice", iconUrl: "https://img/a.png" }
     await deliverNotice(linked)
     expect(post).toHaveBeenCalledWith(
@@ -117,12 +117,12 @@ describe("deliverNotice: rendering each kind at send time", () => {
   })
 
   it.each<[string, Notice, string]>([
-    ["a join", { kind: "joined", mention: "<@U3>" }, `${EVENT_EMOJI.JOINED} <@U3> joined the thread`],
-    ["a tracking ack", { kind: "tracked", lines: [{ ref, title: "Fix login" }] }, "Now tracking"],
+    ["a join", { kind: NOTICE_KIND.JOINED, mention: "<@U3>" }, `${EVENT_EMOJI.JOINED} <@U3> joined the thread`],
+    ["a tracking ack", { kind: NOTICE_KIND.TRACKED, lines: [{ ref, title: "Fix login" }] }, "Now tracking"],
     [
       "an untrack confirmation",
       {
-        kind: "untracked",
+        kind: NOTICE_KIND.UNTRACKED,
         prs: [{ kind: "github", url: ref.url, repoPath: "acme/api", number: 1 }],
         actor: { slackUserId: "U9", source: "console" },
       },
@@ -136,7 +136,7 @@ describe("deliverNotice: rendering each kind at send time", () => {
   })
 
   it("records a timeline row and delivery status for a git event only", async () => {
-    await deliverNotice(job({ kind: "joined", mention: "<@U3>" }))
+    await deliverNotice(job({ kind: NOTICE_KIND.JOINED, mention: "<@U3>" }))
     expect(mockRecordDelivery).not.toHaveBeenCalled()
     expect(setStatus).not.toHaveBeenCalled()
 
@@ -157,8 +157,10 @@ describe("deliverNotice: pause", () => {
   it("drops every kind while paused, without posting or marking", async () => {
     mockIsPaused.mockResolvedValue(true)
     await deliverNotice(eventJob())
-    await deliverNotice(job({ kind: "untracked", prs: [], actor: { slackUserId: "U9", source: "console" } }))
-    await deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: REACTIONS.CLOSED }))
+    await deliverNotice(job({ kind: NOTICE_KIND.UNTRACKED, prs: [], actor: { slackUserId: "U9", source: "console" } }))
+    await deliverNotice(
+      job({ kind: NOTICE_KIND.REACTION, action: REACTION_ACTION.ADD, messageTs: "1.1", emoji: REACTIONS.CLOSED })
+    )
     expect(post).not.toHaveBeenCalled()
     expect(mockSender.addReaction).not.toHaveBeenCalled()
     expect(markDelivered).not.toHaveBeenCalled()
@@ -169,7 +171,9 @@ describe("deliverNotice: a channel mitten is off in", () => {
   it("drops every kind, without posting or marking, so turning it back on replays nothing", async () => {
     mockIsChannelOn.mockResolvedValue(false)
     await deliverNotice(eventJob())
-    await deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: REACTIONS.CLOSED }))
+    await deliverNotice(
+      job({ kind: NOTICE_KIND.REACTION, action: REACTION_ACTION.ADD, messageTs: "1.1", emoji: REACTIONS.CLOSED })
+    )
     expect(mockIsChannelOn).toHaveBeenCalledWith("C1")
     expect(post).not.toHaveBeenCalled()
     expect(mockSender.addReaction).not.toHaveBeenCalled()
@@ -244,7 +248,7 @@ describe("deliverNotice: a deleted thread", () => {
 
   it("does the same for a tracking ack, the case the tracking handler used to check itself", async () => {
     post.mockResolvedValue({ ts: "111.222", message: {} })
-    await deliverNotice(job({ kind: "tracked", lines: [{ ref, title: null }] }))
+    await deliverNotice(job({ kind: NOTICE_KIND.TRACKED, lines: [{ ref, title: null }] }))
     expect(mockSender.delete).toHaveBeenCalledWith("C1", "111.222")
     expect(mockStopTrackingsInGoneThread).toHaveBeenCalledWith("C1", "5.5")
   })
@@ -302,7 +306,9 @@ describe("deliverNotice: the channel's rate limit is slept, not just measured", 
     try {
       checkRate.mockResolvedValueOnce(false).mockResolvedValue(true)
       waitRate.mockResolvedValue(2000)
-      const promise = deliverNotice(job({ kind: "reaction", action: "add", messageTs: "1.1", emoji: REACTIONS.MERGED }))
+      const promise = deliverNotice(
+        job({ kind: NOTICE_KIND.REACTION, action: REACTION_ACTION.ADD, messageTs: "1.1", emoji: REACTIONS.MERGED })
+      )
       await jest.advanceTimersByTimeAsync(0)
       expect(mockSender.addReaction).not.toHaveBeenCalled()
       await jest.advanceTimersByTimeAsync(2000)
@@ -315,12 +321,12 @@ describe("deliverNotice: the channel's rate limit is slept, not just measured", 
 })
 
 describe("deliverNotice: the root message's badge", () => {
-  const badge = (action: "add" | "remove", emoji: ReactionName = REACTIONS.MERGED) =>
-    job({ kind: "reaction", action, messageTs: "1.1", emoji })
+  const badge = (action: ReactionAction, emoji: ReactionName = REACTIONS.MERGED) =>
+    job({ kind: NOTICE_KIND.REACTION, action, messageTs: "1.1", emoji })
 
   it("adds or removes the emoji on the root message, with no post", async () => {
-    await deliverNotice(badge("add"))
-    await deliverNotice(badge("remove", REACTIONS.CLOSED))
+    await deliverNotice(badge(REACTION_ACTION.ADD))
+    await deliverNotice(badge(REACTION_ACTION.REMOVE, REACTIONS.CLOSED))
     expect(mockSender.addReaction).toHaveBeenCalledWith("C1", "1.1", REACTIONS.MERGED)
     expect(mockSender.removeReaction).toHaveBeenCalledWith("C1", "1.1", REACTIONS.CLOSED)
     expect(post).not.toHaveBeenCalled()
@@ -330,12 +336,12 @@ describe("deliverNotice: the root message's badge", () => {
     "counts Slack's %s as done, so the job is not retried",
     async (code) => {
       mockSender.addReaction.mockRejectedValue(slackError(code))
-      await expect(deliverNotice(badge("add"))).resolves.toBeUndefined()
+      await expect(deliverNotice(badge(REACTION_ACTION.ADD))).resolves.toBeUndefined()
     }
   )
 
   it("still fails on any other Slack error", async () => {
     mockSender.addReaction.mockRejectedValue(slackError("channel_not_found"))
-    await expect(deliverNotice(badge("add"))).rejects.toThrow("channel_not_found")
+    await expect(deliverNotice(badge(REACTION_ACTION.ADD))).rejects.toThrow("channel_not_found")
   })
 })

@@ -1,5 +1,5 @@
 import { REPLY_EMOJI } from "@/constants"
-import type { PostNotice, UntrackActor, UntrackedPr } from "@/services/outbox/types"
+import { NOTICE_KIND, type PostNotice, type UntrackActor, type UntrackedPr } from "@/services/outbox/types"
 import { ackLine } from "@/services/slack/tracking-ack"
 import { type FormattedMessage, formatEvent, formatJoinNotice, nounFor, refLabel } from "@/utils/formatters"
 
@@ -9,7 +9,7 @@ import { type FormattedMessage, formatEvent, formatJoinNotice, nounFor, refLabel
  */
 export function renderNotice(notice: PostNotice): FormattedMessage {
   switch (notice.kind) {
-    case "event": {
+    case NOTICE_KIND.EVENT: {
       const { inBody, ...people } = notice.mentions
       return formatEvent(
         notice.event,
@@ -17,16 +17,16 @@ export function renderNotice(notice: PostNotice): FormattedMessage {
         { sharedThread: notice.sharedThread }
       )
     }
-    case "joined":
+    case NOTICE_KIND.JOINED:
       return formatJoinNotice(notice.mention)
-    case "tracked": {
+    case NOTICE_KIND.TRACKED: {
       const prList = notice.lines.map(({ ref, title }) => ackLine(ref, title)).join("\n")
       return {
         text: "Now tracking",
         blocks: [{ type: "section", text: { type: "mrkdwn", text: `${REPLY_EMOJI.DONE} Now tracking:\n${prList}` } }],
       }
     }
-    case "untracked":
+    case NOTICE_KIND.UNTRACKED:
       return {
         text: `Stopped tracking ${nounFor(notice.prs.map((pr) => pr.kind))}`,
         blocks: confirmationBlocks(notice.prs, notice.actor),

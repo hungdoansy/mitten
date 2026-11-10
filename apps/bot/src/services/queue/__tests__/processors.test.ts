@@ -14,7 +14,7 @@ jest.mock("@/services/mentions", () => ({
 
 import type { ParsedDelivery, PrEvent } from "@/providers/types"
 import { cacheService } from "@/services/cache"
-import type { OutboxJob } from "@/services/outbox/types"
+import { NOTICE_KIND, REACTION_ACTION, type OutboxJob } from "@/services/outbox/types"
 import { processDelivery } from "@/services/queue/processors"
 import { REACTIONS } from "@/constants"
 
@@ -38,8 +38,8 @@ describe("processDelivery: the git stage queues neutral notices", () => {
   const jobs = () => enqueueNotice.mock.calls.map(([job]) => job)
   const ofKind = (kind: OutboxJob["notice"]["kind"]) => jobs().filter((job) => job.notice.kind === kind)
   const eventNotice = (i = 0) => {
-    const notice = ofKind("event")[i]!.notice
-    if (notice.kind !== "event") throw new Error("not an event")
+    const notice = ofKind(NOTICE_KIND.EVENT)[i]!.notice
+    if (notice.kind !== NOTICE_KIND.EVENT) throw new Error("not an event")
     return notice
   }
 
@@ -76,7 +76,12 @@ describe("processDelivery: the git stage queues neutral notices", () => {
 
   it("queues no Slack layout: the event itself travels, for the outbox to render", async () => {
     await processDelivery("github", delivery(comment), deps)
-    expect(eventNotice()).toEqual({ kind: "event", event: comment, mentions: { actor: "<@U1>" }, sharedThread: false })
+    expect(eventNotice()).toEqual({
+      kind: NOTICE_KIND.EVENT,
+      event: comment,
+      mentions: { actor: "<@U1>" },
+      sharedThread: false,
+    })
   })
 
   describe("tagging the people a comment mentions", () => {
@@ -113,7 +118,7 @@ describe("processDelivery: the git stage queues neutral notices", () => {
 
     expect(mockResolveActor).toHaveBeenCalledTimes(1)
     expect(mockResolveActor).toHaveBeenCalledWith("github", "github.com", "1", "octocat")
-    expect(ofKind("event")).toHaveLength(3)
+    expect(ofKind(NOTICE_KIND.EVENT)).toHaveLength(3)
   })
 
   it("looks the PR up by identity", async () => {
@@ -137,12 +142,12 @@ describe("processDelivery: the git stage queues neutral notices", () => {
   it("gives each tracking its own provider-scoped key, thread and delivery record", async () => {
     await processDelivery("github", delivery(comment), deps)
 
-    expect(ofKind("event").map((job) => [job.key, job.channelId, job.threadTs])).toEqual([
+    expect(ofKind(NOTICE_KIND.EVENT).map((job) => [job.key, job.channelId, job.threadTs])).toEqual([
       ["github:d1:C0:0", "C0", "0.0"],
       ["github:d1:C1:1", "C1", "1.0"],
       ["github:d1:C2:2", "C2", "2.0"],
     ])
-    expect(ofKind("event")[1]!.delivery).toEqual({
+    expect(ofKind(NOTICE_KIND.EVENT)[1]!.delivery).toEqual({
       provider: "github",
       deliveryId: "d1",
       providerEventId: "1",
@@ -155,21 +160,21 @@ describe("processDelivery: the git stage queues neutral notices", () => {
     await processDelivery("github", delivery({ type: "merged", ref, actor: actor("bob", "3") }), deps)
 
     expect(jobs().map((job) => [job.channelId, job.notice.kind])).toEqual([
-      ["C0", "event"],
-      ["C0", "reaction"],
-      ["C1", "event"],
-      ["C1", "reaction"],
-      ["C2", "event"],
-      ["C2", "reaction"],
+      ["C0", NOTICE_KIND.EVENT],
+      ["C0", NOTICE_KIND.REACTION],
+      ["C1", NOTICE_KIND.EVENT],
+      ["C1", NOTICE_KIND.REACTION],
+      ["C2", NOTICE_KIND.EVENT],
+      ["C2", NOTICE_KIND.REACTION],
     ])
-    expect(ofKind("reaction").map((job) => job.key)).toEqual([
+    expect(ofKind(NOTICE_KIND.REACTION).map((job) => job.key)).toEqual([
       "github:d1:C0:0:reaction",
       "github:d1:C1:1:reaction",
       "github:d1:C2:2:reaction",
     ])
-    expect(ofKind("reaction")[0]!.notice).toEqual({
-      kind: "reaction",
-      action: "add",
+    expect(ofKind(NOTICE_KIND.REACTION)[0]!.notice).toEqual({
+      kind: NOTICE_KIND.REACTION,
+      action: REACTION_ACTION.ADD,
       emoji: REACTIONS.MERGED,
       messageTs: "0.1",
     })
@@ -179,29 +184,29 @@ describe("processDelivery: the git stage queues neutral notices", () => {
     await processDelivery("github", delivery({ type: "closed", ref, actor: actor("carol") }), deps)
 
     expect(enqueueNotice.mock.calls.map(([, delay]) => delay)).toEqual([3000, 3000, 3000, 3000, 3000, 3000])
-    expect(ofKind("reaction").map((job) => job.notice)).toEqual(
-      Array(3).fill(expect.objectContaining({ action: "add", emoji: REACTIONS.CLOSED }))
+    expect(ofKind(NOTICE_KIND.REACTION).map((job) => job.notice)).toEqual(
+      Array(3).fill(expect.objectContaining({ action: REACTION_ACTION.ADD, emoji: REACTIONS.CLOSED }))
     )
   })
 
   it("takes the x badge off in every channel when a PR is reopened", async () => {
     await processDelivery("github", delivery({ type: "reopened", ref, actor: actor("carol") }), deps)
-    expect(ofKind("reaction").map((job) => job.notice)).toEqual(
-      Array(3).fill(expect.objectContaining({ action: "remove", emoji: REACTIONS.CLOSED }))
+    expect(ofKind(NOTICE_KIND.REACTION).map((job) => job.notice)).toEqual(
+      Array(3).fill(expect.objectContaining({ action: REACTION_ACTION.REMOVE, emoji: REACTIONS.CLOSED }))
     )
   })
 
   it("queues no badge for a comment, a review or a push, and no delay", async () => {
     await processDelivery("github", delivery(comment), deps)
     await processDelivery("github", delivery({ type: "pushed", ref, actor: actor("grace"), headSha: "abc" }), deps)
-    expect(ofKind("reaction")).toEqual([])
+    expect(ofKind(NOTICE_KIND.REACTION)).toEqual([])
     expect(new Set(enqueueNotice.mock.calls.map(([, delay]) => delay))).toEqual(new Set([0]))
   })
 
   it("queues no badge for a tracking with no root message", async () => {
     getTrackedPRs.mockResolvedValue([{ id: 0, channelId: "C0", threadTs: "0.0" }])
     await processDelivery("github", delivery({ type: "merged", ref, actor: actor("bob") }), deps)
-    expect(ofKind("reaction")).toEqual([])
+    expect(ofKind(NOTICE_KIND.REACTION)).toEqual([])
   })
 
   describe("announcing a first post in a thread", () => {
@@ -211,16 +216,16 @@ describe("processDelivery: the git stage queues neutral notices", () => {
 
       expect(joinThread).toHaveBeenCalledWith("C0", "0.1", "github:github.com:1")
       expect(jobs().map((job) => [job.channelId, job.notice.kind])).toEqual([
-        ["C0", "event"],
-        ["C1", "joined"],
-        ["C1", "event"],
-        ["C2", "event"],
+        ["C0", NOTICE_KIND.EVENT],
+        ["C1", NOTICE_KIND.JOINED],
+        ["C1", NOTICE_KIND.EVENT],
+        ["C2", NOTICE_KIND.EVENT],
       ])
-      expect(ofKind("joined")[0]).toEqual(
+      expect(ofKind(NOTICE_KIND.JOINED)[0]).toEqual(
         expect.objectContaining({
           key: "github:d1:C1:1:joined",
           threadTs: "1.0",
-          notice: { kind: "joined", mention: "<@U1>" },
+          notice: { kind: NOTICE_KIND.JOINED, mention: "<@U1>" },
         })
       )
     })
@@ -234,7 +239,7 @@ describe("processDelivery: the git stage queues neutral notices", () => {
       await processDelivery("github", delivery(comment), deps)
 
       expect(joinThread).not.toHaveBeenCalled()
-      expect(ofKind("joined")).toEqual([])
+      expect(ofKind(NOTICE_KIND.JOINED)).toEqual([])
     })
 
     it("never announces a bot", async () => {
@@ -243,7 +248,7 @@ describe("processDelivery: the git stage queues neutral notices", () => {
       await processDelivery("github", delivery(botMerge), deps)
 
       expect(joinThread).not.toHaveBeenCalled()
-      expect(ofKind("joined")).toEqual([])
+      expect(ofKind(NOTICE_KIND.JOINED)).toEqual([])
     })
   })
 })

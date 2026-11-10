@@ -5,7 +5,14 @@ import type { ParsedDelivery, PrEvent, ProviderKind } from "@/providers/types"
 import { type TrackedPR, cacheService } from "@/services/cache"
 import { resolveActor, resolveMentionedUsers } from "@/services/mentions"
 import { eventKey, joinedKey, reactionKey } from "@/services/outbox/keys"
-import type { Notice, NoticeMentions, OutboxJob } from "@/services/outbox/types"
+import {
+  NOTICE_KIND,
+  REACTION_ACTION,
+  type Notice,
+  type NoticeMentions,
+  type OutboxJob,
+  type ReactionAction,
+} from "@/services/outbox/types"
 import { logger } from "@/utils/logger"
 
 /** Closes and reopens wait this long, so comments that arrive alongside them post first. */
@@ -99,10 +106,10 @@ export async function processDelivery(
       const thread = trackedPR.threadTs ? { threadTs: trackedPR.threadTs } : {}
 
       if (await joinsThread(event, trackedPR, actor)) {
-        await queue({ kind: "joined", mention }, joinedKey(key), thread)
+        await queue({ kind: NOTICE_KIND.JOINED, mention }, joinedKey(key), thread)
       }
 
-      await queue({ kind: "event", event, mentions, sharedThread }, key, {
+      await queue({ kind: NOTICE_KIND.EVENT, event, mentions, sharedThread }, key, {
         ...thread,
         delivery: {
           provider,
@@ -115,7 +122,7 @@ export async function processDelivery(
 
       const badge = rootReaction(event.type)
       if (badge && trackedPR.messageTs) {
-        await queue({ kind: "reaction", ...badge, messageTs: trackedPR.messageTs }, reactionKey(key))
+        await queue({ kind: NOTICE_KIND.REACTION, ...badge, messageTs: trackedPR.messageTs }, reactionKey(key))
       }
 
       logger.info("Notices queued for a tracking", { channelId: trackedPR.channelId, trackingId: trackedPR.id })
@@ -124,10 +131,10 @@ export async function processDelivery(
 }
 
 /** The root message's state badge: merged adds `REACTIONS.MERGED`, closed adds `REACTIONS.CLOSED`, reopened takes that away. */
-function rootReaction(type: PrEvent["type"]): { action: "add" | "remove"; emoji: ReactionName } | undefined {
-  if (type === "merged") return { action: "add", emoji: REACTIONS.MERGED }
-  if (type === "closed") return { action: "add", emoji: REACTIONS.CLOSED }
-  if (type === "reopened") return { action: "remove", emoji: REACTIONS.CLOSED }
+function rootReaction(type: PrEvent["type"]): { action: ReactionAction; emoji: ReactionName } | undefined {
+  if (type === "merged") return { action: REACTION_ACTION.ADD, emoji: REACTIONS.MERGED }
+  if (type === "closed") return { action: REACTION_ACTION.ADD, emoji: REACTIONS.CLOSED }
+  if (type === "reopened") return { action: REACTION_ACTION.REMOVE, emoji: REACTIONS.CLOSED }
   return undefined
 }
 
